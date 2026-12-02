@@ -134,7 +134,7 @@ export function JoinForm({
               autoComplete="given-name"
               value={firstNamePreview}
               onChange={(e) => setFirstNamePreview(e.target.value)}
-              placeholder="e.g., Maya"
+              placeholder="e.g., Jina"
               className="min-h-13 flex-1 rounded-2xl border border-outline bg-surface-bright px-4 py-3 text-base text-on-surface placeholder:text-on-surface-variant/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>

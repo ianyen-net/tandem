@@ -61,6 +61,9 @@ export const AVATAR_COLOR_OPTIONS: Array<{
 
 const NAMED_AVATAR_MAP: Record<string, string> = {
   alex: "/avatars/alex.jpg?v=4",
+  mario: "/avatars/jordan.jpg?v=3",
+  jina: "/avatars/maya.jpg?v=3",
+  nick: "/avatars/akin.jpg?v=3",
   maya: "/avatars/maya.jpg?v=3",
   elena: "/avatars/elena.jpg?v=3",
   jordan: "/avatars/jordan.jpg?v=3",
@@ -74,11 +77,6 @@ const NAMED_AVATAR_MAP: Record<string, string> = {
   noah: "/avatars/jordan.jpg?v=3",
   "coach jess leigh": "/avatars/lauren.jpg?v=3",
   "jess leigh": "/avatars/lauren.jpg?v=3",
-  naomi: "/avatars/priya.jpg?v=3",
-  marcus: "/avatars/jordan.jpg?v=3",
-  camille: "/avatars/maya.jpg?v=3",
-  devon: "/avatars/akin.jpg?v=3",
-  chloe: "/avatars/elena.jpg?v=3",
 };
 
 export function getAvatarPalette(
