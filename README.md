@@ -1,4 +1,4 @@
-# Off-Peak Buddy Drop (Sidecar MVP)
+# Tandem — Boutique Off-Peak Class Community
 
 Zero-integration, mobile-first B2B2C web app that helps boutique fitness studios fill quiet off-peak classes using their own community instead of discounting on aggregators.
 

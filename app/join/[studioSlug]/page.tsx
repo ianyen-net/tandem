@@ -42,7 +42,7 @@ export default async function JoinStudioPage({
             <span>{studio.name}</span>
           </div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-on-surface leading-[1.15]">
-            Off-Peak Buddy Drop
+            Join Tandem
           </h1>
           <p className="text-sm text-on-surface-variant leading-relaxed">
             Get occasional texts when midday or quiet classes have open spots—bring

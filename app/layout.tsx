@@ -20,9 +20,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Buddy Drop — Boutique Off-Peak Class Fill",
+  title: "Tandem — Boutique Off-Peak Class Community",
   description:
-    "Fill off-peak boutique fitness classes with your own community—no aggregators, no steep discounts.",
+    "Take boutique fitness classes together—discover open off-peak spots, follow neighborhood studios, and connect with class buddies.",
 };
 
 export const viewport: Viewport = {

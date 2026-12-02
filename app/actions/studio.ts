@@ -232,7 +232,7 @@ export async function publishDropAction(
     await Promise.all(
       optedInMembers.map(async (member) => {
         const claimLink = `${siteUrl}/drop/${dropId}?m=${member.id}`;
-        const body = `${studioName} Buddy Drop: Hi ${member.first_name}! ${spotsTotal} off-peak spots just opened in ${className} w/ ${instructorName} (${formattedTime}). Claim a 2-for-1 Bring-a-Friend pass or pair with a studio buddy: ${claimLink}`;
+        const body = `${studioName} on Tandem: Hi ${member.first_name}! ${spotsTotal} off-peak spots just opened in ${className} w/ ${instructorName} (${formattedTime}). Claim a 2-for-1 Bring-a-Friend pass or pair with a studio buddy: ${claimLink}`;
         const res = await sendStudioSms({
           studioId,
           toPhone: member.phone_e164,

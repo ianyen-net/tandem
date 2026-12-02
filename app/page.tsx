@@ -1,4 +1,4 @@
-import { ShieldCheck, Sparkles } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { getDropPageData, getFriendsForMember } from "@/lib/data";
 import { DEMO_ACTIVE_MEMBER_ID, DEMO_DROP_ID } from "@/lib/demo-store";
 import {
@@ -10,6 +10,7 @@ import { formatDropDateTime } from "@/lib/utils/format";
 import { MemberAccountMenu } from "@/components/member-account-menu";
 import { CommunityFeedClient } from "@/components/community-feed-client";
 import { FloatingBottomNav } from "@/components/floating-bottom-nav";
+import { TandemMark } from "@/components/tandem-logo";
 
 export default async function ConnectHomePage() {
   const [dropData, friends] = await Promise.all([
@@ -85,8 +86,8 @@ export default async function ConnectHomePage() {
         <header className="flex items-center justify-between gap-3">
           <div className="space-y-0.5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3 py-1 text-[11px] font-semibold text-on-primary-container">
-              <Sparkles className="h-3 w-3" />
-              <span>Buddy Drop</span>
+              <TandemMark className="h-3.5 w-3.5" />
+              <span>Tandem</span>
             </span>
             <h1 className="font-display text-2xl font-semibold tracking-tight text-on-surface pt-0.5">
               Feed

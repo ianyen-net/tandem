@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { getAuthenticatedManager } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { DEMO_OWNER_EMAIL } from "@/lib/demo-store";
+import { TandemMark } from "@/components/tandem-logo";
 import { LoginForm } from "./login-form";
 
 export default async function LoginPage({
@@ -32,11 +33,11 @@ export default async function LoginPage({
 
         <div className="space-y-2.5">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Studio Access</span>
+            <TandemMark className="h-3.5 w-3.5" />
+            <span>Tandem Studio Access</span>
           </div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-on-surface">
-            Sign in to Buddy Drop
+            Sign in to Tandem
           </h1>
           <p className="text-sm text-on-surface-variant leading-relaxed">
             Passwordless access for studio owners and front-desk leads. Trigger
