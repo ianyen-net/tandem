@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { MemberAvatar } from "@/components/member-avatar";
+import { StudioLogo } from "@/components/studio-logo";
 import { BuddyChatDrawer } from "@/components/buddy-chat-drawer";
 import {
   addFeedCommentAction,
@@ -575,10 +576,6 @@ export function CommunityFeedClient({
         <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 -mx-5 px-5">
           {studios.map((studio) => {
             const isFollowing = followedStudioIds.includes(studio.id);
-            const monogram = studio.name
-              .replace(/^\[/, "")
-              .slice(0, studio.name.startsWith("Y7") ? 2 : 1)
-              .toUpperCase();
 
             return (
               <div
@@ -586,12 +583,7 @@ export function CommunityFeedClient({
                 className="w-36 shrink-0 rounded-3xl bg-surface-bright p-3.5 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(27,31,28,0.05)]"
               >
                 <div className="space-y-2">
-                  <span
-                    className="h-10 w-10 rounded-full inline-flex items-center justify-center font-display text-sm font-semibold text-white"
-                    style={{ backgroundColor: studio.accentHex }}
-                  >
-                    {monogram}
-                  </span>
+                  <StudioLogo studioName={studio.name} size="md" />
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-on-surface truncate">
                       {studio.name}

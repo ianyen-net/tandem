@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { MemberAvatar } from "@/components/member-avatar";
+import { StudioLogo } from "@/components/studio-logo";
 import { BuddyChatDrawer } from "@/components/buddy-chat-drawer";
-import { MAP_STUDIOS } from "@/lib/community-directory";
 import type { AvatarColor } from "@/lib/types/database";
 import type { FriendWithMessages } from "@/lib/data";
 
@@ -36,20 +36,6 @@ function inferDayKey(timeLabel: string): DayKey {
 function extractTimeOnly(timeLabel: string): string {
   const parts = timeLabel.split(/[•·]/);
   return (parts[1] ?? parts[0] ?? timeLabel).trim();
-}
-
-function getStudioBadge(studioName: string): { label: string; bg: string } {
-  const found = MAP_STUDIOS.find(
-    (s) => s.name.toLowerCase() === studioName.toLowerCase()
-  );
-  const label = studioName
-    .replace(/^\[/, "")
-    .slice(0, studioName.startsWith("Y7") ? 2 : 1)
-    .toUpperCase();
-  return {
-    label,
-    bg: found?.accentHex ?? "#214436",
-  };
 }
 
 export function FriendsWeekCalendar({
@@ -168,7 +154,6 @@ export function FriendsWeekCalendar({
 
                 <div className="rounded-3xl bg-surface-bright divide-y divide-outline-variant/60 shadow-[0_1px_2px_rgba(27,31,28,0.05)] overflow-hidden">
                   {list.map((friend) => {
-                    const studioBadge = getStudioBadge(friend.studio_name);
                     const joinHref = friend.drop_id
                       ? `/drop/${friend.drop_id}?m=${viewer.id}`
                       : "/drops";
@@ -178,7 +163,7 @@ export function FriendsWeekCalendar({
                         key={friend.id}
                         className="px-4 py-3 flex items-center justify-between gap-3"
                       >
-                        {/* Left: Friend Avatar + Overlapped Studio Logo */}
+                        {/* Left: Friend Avatar + Overlapped Real Studio Logo */}
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div className="relative shrink-0">
                             <MemberAvatar
@@ -186,13 +171,11 @@ export function FriendsWeekCalendar({
                               color={friend.avatar_color}
                               size="sm"
                             />
-                            <span
-                              title={friend.studio_name}
-                              style={{ backgroundColor: studioBadge.bg }}
-                              className="absolute -bottom-1 -right-1 h-4.5 min-w-4.5 px-1 rounded-full text-[9px] font-bold text-white ring-2 ring-surface-bright inline-flex items-center justify-center"
-                            >
-                              {studioBadge.label}
-                            </span>
+                            <StudioLogo
+                              studioName={friend.studio_name}
+                              size="xs"
+                              className="absolute -bottom-1 -right-1 ring-2 ring-surface-bright"
+                            />
                           </div>
 
                           {/* Middle: Compact 2-line Friend + Studio/Class */}

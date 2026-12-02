@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Calendar, ChevronRight, Clock, MapPin, User } from "lucide-react";
+import { Calendar, ChevronRight, Clock, User } from "lucide-react";
 import { MemberAvatar } from "@/components/member-avatar";
+import { StudioLogo } from "@/components/studio-logo";
 import { StudioMap } from "@/components/studio-map";
 import { formatDropDateTime } from "@/lib/utils/format";
 import { MAP_STUDIOS, type StudioCategory } from "@/lib/community-directory";
@@ -134,8 +135,8 @@ export function DropsExploreClient({ items }: { items: ExploreDropItem[] }) {
               >
                 {/* Top Meta Row */}
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs min-w-0">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <div className="flex items-center gap-2 text-xs min-w-0">
+                    <StudioLogo studioName={item.studio.name} size="sm" />
                     <span className="font-semibold text-on-surface truncate">
                       {item.studio.name}
                     </span>

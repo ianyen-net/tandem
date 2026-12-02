@@ -59,21 +59,21 @@ export const AVATAR_COLOR_OPTIONS: Array<{
 ];
 
 const NAMED_AVATAR_MAP: Record<string, string> = {
-  maya: "/avatars/maya.jpg",
+  maya: "/avatars/maya.jpg?v=3",
   alex: "/avatars/alex.jpg?v=2",
-  elena: "/avatars/elena.jpg",
-  jordan: "/avatars/jordan.jpg",
-  priya: "/avatars/priya.jpg",
-  sienna: "/avatars/sienna.jpg",
-  "coach akin": "/avatars/akin.jpg",
-  akin: "/avatars/akin.jpg",
-  "coach lauren": "/avatars/lauren.jpg",
-  lauren: "/avatars/lauren.jpg",
-  naomi: "/avatars/priya.jpg",
-  marcus: "/avatars/jordan.jpg",
-  camille: "/avatars/maya.jpg",
-  devon: "/avatars/alex.jpg",
-  chloe: "/avatars/elena.jpg",
+  elena: "/avatars/elena.jpg?v=3",
+  jordan: "/avatars/jordan.jpg?v=3",
+  priya: "/avatars/priya.jpg?v=3",
+  sienna: "/avatars/sienna.jpg?v=3",
+  "coach akin": "/avatars/akin.jpg?v=3",
+  akin: "/avatars/akin.jpg?v=3",
+  "coach lauren": "/avatars/lauren.jpg?v=3",
+  lauren: "/avatars/lauren.jpg?v=3",
+  naomi: "/avatars/priya.jpg?v=3",
+  marcus: "/avatars/jordan.jpg?v=3",
+  camille: "/avatars/maya.jpg?v=3",
+  devon: "/avatars/alex.jpg?v=2",
+  chloe: "/avatars/elena.jpg?v=3",
 };
 
 export function getAvatarPalette(
