@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Award,
   Calendar,
+  CalendarCheck2,
   Check,
   ChevronDown,
   Loader2,
@@ -20,6 +21,10 @@ import { MemberAvatar } from "@/components/member-avatar";
 import { StudioLogo } from "@/components/studio-logo";
 import { BuddyChatDrawer } from "@/components/buddy-chat-drawer";
 import { PersonProfileSheet } from "@/components/person-profile-sheet";
+import {
+  SyncClassesSheet,
+  type SyncedClassItem,
+} from "@/components/sync-classes-sheet";
 import { getPersonProfile, type PersonProfile } from "@/lib/member-profiles";
 import {
   addFeedCommentAction,
@@ -557,6 +562,8 @@ export function CommunityFeedClient({
   const [selectedProfile, setSelectedProfile] = useState<PersonProfile | null>(
     null
   );
+  const [syncSheetOpen, setSyncSheetOpen] = useState(false);
+  const [syncedClasses, setSyncedClasses] = useState<SyncedClassItem[]>([]);
 
   function handleConnectionChange(memberId: string, connected: boolean) {
     setFriendIds((prev) =>
@@ -590,9 +597,19 @@ export function CommunityFeedClient({
 
   const friendIdSet = useMemo(() => new Set(friendIds), [friendIds]);
 
+  const effectiveSignedUpClassNames = useMemo(() => {
+    const combined = new Set(signedUpClassNames);
+    for (const sc of syncedClasses) {
+      combined.add(sc.className);
+    }
+    return combined;
+  }, [signedUpClassNames, syncedClasses]);
+
   const visibleThreads = useMemo(() => {
     if (feedSubTab === "my_classes") {
-      return threads.filter((t) => signedUpClassNames.includes(t.className));
+      return threads.filter((t) =>
+        effectiveSignedUpClassNames.has(t.className)
+      );
     }
     if (feedSubTab === "following") {
       return threads.filter(
@@ -605,7 +622,7 @@ export function CommunityFeedClient({
   }, [
     threads,
     feedSubTab,
-    signedUpClassNames,
+    effectiveSignedUpClassNames,
     followedStudioIds,
     friendIdSet,
   ]);
@@ -659,43 +676,62 @@ export function CommunityFeedClient({
 
   return (
     <div className="space-y-4">
-      {/* Neighborhood / City Picker Button */}
-      <div className="relative inline-block">
+      {/* City Picker + Sync My Classes Row */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="relative inline-block">
+          <button
+            type="button"
+            onClick={() => setLocationOpen((prev) => !prev)}
+            aria-expanded={locationOpen}
+            className="min-h-10 inline-flex items-center gap-1.5 rounded-full bg-surface-bright border border-outline-variant px-3.5 py-1.5 text-xs font-semibold text-on-surface shadow-2xs hover:border-primary transition cursor-pointer"
+          >
+            <Navigation className="h-3.5 w-3.5 text-primary" />
+            <span>{selectedLocation.label}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-on-surface-variant" />
+          </button>
+
+          {locationOpen && (
+            <div className="absolute left-0 mt-1.5 w-44 rounded-2xl bg-surface-bright border border-outline-variant shadow-lg p-1.5 space-y-0.5 z-40">
+              {CITY_OPTIONS.map((opt) => {
+                const active = opt.id === selectedLocation.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedLocation(opt);
+                      setLocationOpen(false);
+                    }}
+                    className={`min-h-9 w-full rounded-xl px-3 py-1.5 text-left text-xs font-medium transition cursor-pointer ${
+                      active
+                        ? "bg-primary-container text-on-primary-container font-semibold"
+                        : "text-on-surface hover:bg-surface-low"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         <button
           type="button"
-          onClick={() => setLocationOpen((prev) => !prev)}
-          aria-expanded={locationOpen}
-          className="min-h-10 inline-flex items-center gap-1.5 rounded-full bg-surface-bright border border-outline-variant px-3.5 py-1.5 text-xs font-semibold text-on-surface shadow-2xs hover:border-primary transition cursor-pointer"
+          onClick={() => setSyncSheetOpen(true)}
+          className={`min-h-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            syncedClasses.length > 0
+              ? "bg-green-container text-on-green-container"
+              : "bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary"
+          }`}
         >
-          <Navigation className="h-3.5 w-3.5 text-primary" />
-          <span>{selectedLocation.label}</span>
-          <ChevronDown className="h-3.5 w-3.5 text-on-surface-variant" />
+          <CalendarCheck2 className="h-3.5 w-3.5" />
+          <span>
+            {syncedClasses.length > 0
+              ? `Synced (${syncedClasses.length})`
+              : "Sync My Classes"}
+          </span>
         </button>
-
-        {locationOpen && (
-          <div className="absolute left-0 mt-1.5 w-44 rounded-2xl bg-surface-bright border border-outline-variant shadow-lg p-1.5 space-y-0.5 z-40">
-            {CITY_OPTIONS.map((opt) => {
-              const active = opt.id === selectedLocation.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedLocation(opt);
-                    setLocationOpen(false);
-                  }}
-                  className={`min-h-9 w-full rounded-xl px-3 py-1.5 text-left text-xs font-medium transition cursor-pointer ${
-                    active
-                      ? "bg-primary-container text-on-primary-container font-semibold"
-                      : "text-on-surface hover:bg-surface-low"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* Studios to Follow (Horizontal Scrollable Row) */}
@@ -976,12 +1012,22 @@ export function CommunityFeedClient({
               : "Follow studios above or connect with classmates to see their updates here."}
           </p>
           {feedSubTab === "my_classes" && (
-            <Link
-              href="/drops"
-              className="min-h-11 inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 text-xs font-semibold text-on-primary"
-            >
-              Browse Open Classes
-            </Link>
+            <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
+              <button
+                type="button"
+                onClick={() => setSyncSheetOpen(true)}
+                className="min-h-11 inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-on-primary hover:bg-primary-hover transition cursor-pointer"
+              >
+                <CalendarCheck2 className="h-3.5 w-3.5" />
+                <span>Sync My Classes</span>
+              </button>
+              <Link
+                href="/drops"
+                className="min-h-11 inline-flex items-center justify-center rounded-full bg-surface-bright px-5 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container transition"
+              >
+                Browse Open Classes
+              </Link>
+            </div>
           )}
         </div>
       ) : (
@@ -1013,6 +1059,14 @@ export function CommunityFeedClient({
           onClose={() => setSelectedProfile(null)}
         />
       )}
+
+      <SyncClassesSheet
+        open={syncSheetOpen}
+        onClose={() => setSyncSheetOpen(false)}
+        viewerFirstName={viewer.first_name}
+        syncedClasses={syncedClasses}
+        onUpdateSyncedClasses={setSyncedClasses}
+      />
     </div>
   );
 }
