@@ -37,6 +37,9 @@ yarn-error.log*
 # local demo store
 .local-demo-db.json
 
+# netlify local state
+.netlify
+
 # vercel
 .vercel
 

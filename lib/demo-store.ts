@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import type {
@@ -66,7 +67,12 @@ export const DEMO_STUDIO_ID = "11111111-1111-4111-8111-111111111111";
 export const DEMO_DROP_ID = "33333333-3333-4333-8333-333333333301";
 export const DEMO_ACTIVE_MEMBER_ID = "22222222-2222-4222-8222-222222222202"; // Alex
 
-const DB_FILE_PATH = path.join(process.cwd(), ".local-demo-db.json");
+const DB_FILE_PATH =
+  process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME
+    ? path.join(os.tmpdir(), "tandem-demo-db.json")
+    : path.join(process.cwd(), ".local-demo-db.json");
+
+let memoryDbFallback: LocalDemoDatabase | null = null;
 
 export function createInitialSeedData(): LocalDemoDatabase {
   const now = new Date().toISOString();
@@ -494,13 +500,18 @@ function withLock<T>(fn: () => T | Promise<T>): Promise<T> {
 export function readDemoDb(): LocalDemoDatabase {
   try {
     if (!fs.existsSync(DB_FILE_PATH)) {
-      const initial = createInitialSeedData();
-      fs.writeFileSync(DB_FILE_PATH, JSON.stringify(initial, null, 2), "utf8");
+      const initial = memoryDbFallback ?? createInitialSeedData();
+      memoryDbFallback = initial;
+      try {
+        fs.writeFileSync(DB_FILE_PATH, JSON.stringify(initial, null, 2), "utf8");
+      } catch {
+        // Read-only filesystem fallback: keep in memory
+      }
       return initial;
     }
     const raw = fs.readFileSync(DB_FILE_PATH, "utf8");
     const parsed = JSON.parse(raw) as Partial<LocalDemoDatabase>;
-    return {
+    const hydrated: LocalDemoDatabase = {
       users: parsed.users ?? [],
       studios: parsed.studios ?? [],
       members: (parsed.members ?? []).map((m) => ({
@@ -517,13 +528,23 @@ export function readDemoDb(): LocalDemoDatabase {
       friendships: parsed.friendships ?? [],
       sms_logs: parsed.sms_logs ?? [],
     };
+    memoryDbFallback = hydrated;
+    return hydrated;
   } catch {
-    return createInitialSeedData();
+    if (!memoryDbFallback) {
+      memoryDbFallback = createInitialSeedData();
+    }
+    return memoryDbFallback;
   }
 }
 
 export function writeDemoDb(db: LocalDemoDatabase): void {
-  fs.writeFileSync(DB_FILE_PATH, JSON.stringify(db, null, 2), "utf8");
+  memoryDbFallback = db;
+  try {
+    fs.writeFileSync(DB_FILE_PATH, JSON.stringify(db, null, 2), "utf8");
+  } catch {
+    // Read-only filesystem fallback: keep updated state in memory
+  }
 }
 
 export async function mutateDemoDb<T>(
