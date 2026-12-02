@@ -36,7 +36,7 @@ export function BuddyChatDrawer({
     avatar_color: AvatarColor;
   };
   initialMessages: BuddyMessageView[];
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "icon";
 }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<BuddyMessageView[]>(initialMessages);
@@ -86,23 +86,40 @@ export function BuddyChatDrawer({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={`min-h-12 w-full inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition cursor-pointer ${
-          variant === "primary"
-            ? "bg-primary text-on-primary shadow-xs hover:bg-primary-hover"
-            : "bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary"
-        }`}
-      >
-        <MessageCircle className="h-4 w-4" />
-        <span>Start Chat with {buddy.first_name}</span>
-        {messages.length > 0 && (
-          <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">
-            {messages.length}
-          </span>
-        )}
-      </button>
+      {variant === "icon" ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`Message ${buddy.first_name}`}
+          title={`Message ${buddy.first_name}`}
+          className="relative h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-full bg-surface-low text-primary hover:bg-primary hover:text-on-primary transition cursor-pointer"
+        >
+          <MessageCircle className="h-4 w-4" />
+          {messages.length > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 rounded-full bg-primary px-1 text-[10px] font-bold text-on-primary inline-flex items-center justify-center">
+              {messages.length}
+            </span>
+          )}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={`min-h-12 w-full inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition cursor-pointer ${
+            variant === "primary"
+              ? "bg-primary text-on-primary shadow-xs hover:bg-primary-hover"
+              : "bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary"
+          }`}
+        >
+          <MessageCircle className="h-4 w-4" />
+          <span>Start Chat with {buddy.first_name}</span>
+          {messages.length > 0 && (
+            <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">
+              {messages.length}
+            </span>
+          )}
+        </button>
+      )}
 
       {open && (
         <div

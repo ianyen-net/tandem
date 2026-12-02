@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight, MapPin, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ShieldCheck, Sparkles, Users } from "lucide-react";
 import { getDropPageData, getFriendsForMember } from "@/lib/data";
 import { DEMO_ACTIVE_MEMBER_ID, DEMO_DROP_ID } from "@/lib/demo-store";
-import { EXPERIENCE_LABELS, VIBE_LABELS } from "@/lib/utils/format";
-import { MemberAvatar } from "@/components/member-avatar";
 import { MemberAccountMenu } from "@/components/member-account-menu";
-import { BuddyChatDrawer } from "@/components/buddy-chat-drawer";
 import { FloatingBottomNav } from "@/components/floating-bottom-nav";
+import { FriendsWeekCalendar } from "./friends-week-calendar";
 
 export default async function FriendsPage() {
   const [dropData, friends] = await Promise.all([
@@ -48,11 +46,6 @@ export default async function FriendsPage() {
           />
         </header>
 
-        <p className="text-sm text-on-surface-variant leading-relaxed">
-          See upcoming classes your studio friends are taking and message them
-          to coordinate spots.
-        </p>
-
         {friends.length === 0 ? (
           <section className="rounded-3xl bg-surface-bright p-7 text-center space-y-3 shadow-[0_1px_2px_rgba(27,31,28,0.05)]">
             <Users className="mx-auto h-7 w-7 text-primary" />
@@ -61,8 +54,8 @@ export default async function FriendsPage() {
             </h2>
             <p className="text-xs text-on-surface-variant leading-relaxed max-w-xs mx-auto">
               Tap the add-person icon on any thread in the{" "}
-              <strong>Feed</strong> to add classmates and see their upcoming
-              classes here.
+              <strong>Feed</strong> to add classmates and see their weekly class
+              schedule here.
             </p>
             <Link
               href="/"
@@ -72,82 +65,22 @@ export default async function FriendsPage() {
             </Link>
           </section>
         ) : (
-          <div className="space-y-3">
-            {friends.map((friend) => {
-              const joinClassHref = friend.drop_id
-                ? `/drop/${friend.drop_id}?m=${viewer.id}`
-                : "/drops";
-
-              return (
-                <article
-                  key={friend.id}
-                  className="rounded-3xl bg-surface-bright p-5 space-y-3.5 shadow-[0_1px_2px_rgba(27,31,28,0.05)]"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <MemberAvatar
-                        firstName={friend.first_name}
-                        color={friend.avatar_color}
-                        size="md"
-                        showStatusDot
-                      />
-                      <div className="min-w-0">
-                        <h2 className="text-base font-semibold text-on-surface truncate">
-                          {friend.first_name}
-                        </h2>
-                        <p className="text-xs text-on-surface-variant truncate">
-                          {EXPERIENCE_LABELS[friend.experience_level]} ·{" "}
-                          {VIBE_LABELS[friend.vibe_tag]}
-                        </p>
-                      </div>
-                    </div>
-
-                    <Link
-                      href={joinClassHref}
-                      className="shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-primary hover:underline"
-                    >
-                      <span>Join Class</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-
-                  {/* Flat Inline Class Info */}
-                  <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
-                    <span className="font-semibold text-on-surface shrink-0">
-                      {friend.studio_name}
-                    </span>
-                    <span className="truncate">
-                      · {friend.class_name} · {friend.class_time_label}
-                    </span>
-                  </div>
-
-                  <BuddyChatDrawer
-                    dropId={friend.drop_id ?? "friend-chat"}
-                    classNameTitle={`${friend.studio_name} · ${friend.class_name}`}
-                    viewer={{
-                      id: viewer.id,
-                      first_name: viewer.first_name,
-                      avatar_color: viewer.avatar_color,
-                    }}
-                    buddy={{
-                      memberId: friend.friend_id,
-                      first_name: friend.first_name,
-                      avatar_color: friend.avatar_color,
-                    }}
-                    initialMessages={friend.messages}
-                    variant="secondary"
-                  />
-                </article>
-              );
-            })}
-          </div>
+          <FriendsWeekCalendar
+            friends={friends}
+            viewer={{
+              id: viewer.id,
+              first_name: viewer.first_name,
+              avatar_color: viewer.avatar_color,
+            }}
+          />
         )}
       </div>
 
       <footer className="flex items-center justify-center gap-2 text-xs text-on-surface-variant text-center pt-2">
         <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
-        <span>Messages stay private inside Buddy Drop—no phone numbers shared.</span>
+        <span>
+          Messages stay private inside Buddy Drop—no phone numbers shared.
+        </span>
       </footer>
 
       <FloatingBottomNav
