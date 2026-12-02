@@ -1,0 +1,139 @@
+import type { AvatarColor } from "@/lib/types/database";
+
+export const AVATAR_COLOR_OPTIONS: Array<{
+  id: AvatarColor;
+  label: string;
+  bgClass: string;
+  textClass: string;
+  ringClass: string;
+  avatarSrc: string;
+}> = [
+  {
+    id: "eucalyptus",
+    label: "Eucalyptus",
+    bgClass: "bg-[#214436]",
+    textClass: "text-[#F4F9F6]",
+    ringClass: "ring-[#D6E7DE]",
+    avatarSrc: "/avatars/maya.jpg",
+  },
+  {
+    id: "terracotta",
+    label: "Terracotta",
+    bgClass: "bg-[#9A5238]",
+    textClass: "text-[#FDF7F4]",
+    ringClass: "ring-[#F7E2DA]",
+    avatarSrc: "/avatars/alex.jpg?v=2",
+  },
+  {
+    id: "sage",
+    label: "Sage",
+    bgClass: "bg-[#557061]",
+    textClass: "text-[#F6FAF7]",
+    ringClass: "ring-[#DCEAE2]",
+    avatarSrc: "/avatars/elena.jpg",
+  },
+  {
+    id: "sand",
+    label: "Warm Sand",
+    bgClass: "bg-[#B58B5B]",
+    textClass: "text-[#FFFDF9]",
+    ringClass: "ring-[#F2E6D6]",
+    avatarSrc: "/avatars/jordan.jpg",
+  },
+  {
+    id: "plum",
+    label: "Fig",
+    bgClass: "bg-[#6A4C5E]",
+    textClass: "text-[#FCF7FA]",
+    ringClass: "ring-[#EADDE5]",
+    avatarSrc: "/avatars/priya.jpg",
+  },
+  {
+    id: "espresso",
+    label: "Espresso",
+    bgClass: "bg-[#3E332C]",
+    textClass: "text-[#FAF6F2]",
+    ringClass: "ring-[#E4DDD5]",
+    avatarSrc: "/avatars/sienna.jpg",
+  },
+];
+
+const NAMED_AVATAR_MAP: Record<string, string> = {
+  maya: "/avatars/maya.jpg",
+  alex: "/avatars/alex.jpg?v=2",
+  elena: "/avatars/elena.jpg",
+  jordan: "/avatars/jordan.jpg",
+  priya: "/avatars/priya.jpg",
+  sienna: "/avatars/sienna.jpg",
+  "coach akin": "/avatars/akin.jpg",
+  akin: "/avatars/akin.jpg",
+  "coach lauren": "/avatars/lauren.jpg",
+  lauren: "/avatars/lauren.jpg",
+  naomi: "/avatars/priya.jpg",
+  marcus: "/avatars/jordan.jpg",
+  camille: "/avatars/maya.jpg",
+  devon: "/avatars/alex.jpg",
+  chloe: "/avatars/elena.jpg",
+};
+
+export function getAvatarPalette(
+  color: AvatarColor | null | undefined,
+  fallbackSeed: string
+) {
+  const byId = AVATAR_COLOR_OPTIONS.find((opt) => opt.id === color);
+  if (byId) return byId;
+
+  let hash = 0;
+  for (let i = 0; i < fallbackSeed.length; i += 1) {
+    hash = (hash * 31 + fallbackSeed.charCodeAt(i)) % AVATAR_COLOR_OPTIONS.length;
+  }
+  return AVATAR_COLOR_OPTIONS[Math.abs(hash) % AVATAR_COLOR_OPTIONS.length];
+}
+
+export function MemberAvatar({
+  firstName,
+  color,
+  size = "md",
+  showStatusDot = false,
+}: {
+  firstName: string;
+  color?: AvatarColor | null;
+  size?: "xs" | "sm" | "md" | "lg";
+  showStatusDot?: boolean;
+}) {
+  const normalizedName = firstName.trim().toLowerCase();
+  const palette = getAvatarPalette(color, firstName);
+  const avatarSrc = NAMED_AVATAR_MAP[normalizedName] ?? palette.avatarSrc;
+
+  const sizeClasses = {
+    xs: "h-7 w-7",
+    sm: "h-9 w-9",
+    md: "h-11 w-11",
+    lg: "h-14 w-14",
+  }[size];
+
+  const dotSizeClasses = {
+    xs: "h-2 w-2",
+    sm: "h-2.5 w-2.5",
+    md: "h-3 w-3",
+    lg: "h-3.5 w-3.5",
+  }[size];
+
+  return (
+    <span
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full select-none ring-2 ${palette.bgClass} ${palette.ringClass} ${sizeClasses}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={avatarSrc}
+        alt={firstName}
+        className="h-full w-full rounded-full object-cover"
+      />
+      {showStatusDot && (
+        <span
+          className={`absolute -bottom-0.5 -right-0.5 rounded-full bg-emerald-500 ring-2 ring-surface-bright ${dotSizeClasses}`}
+        />
+      )}
+    </span>
+  );
+}
