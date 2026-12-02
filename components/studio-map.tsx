@@ -4,12 +4,13 @@ import { useState } from "react";
 import { ChevronDown, MapPin, Navigation, Sparkles } from "lucide-react";
 import type { MapStudio } from "@/lib/community-directory";
 
-const NEIGHBORHOOD_OPTIONS = [
-  { id: "soho-noho", label: "SoHo · NoHo, NYC" },
-  { id: "west-village", label: "West Village, NYC" },
-  { id: "williamsburg", label: "Williamsburg, BK" },
-  { id: "santa-monica", label: "Venice · Santa Monica, LA" },
-  { id: "marina-sf", label: "Marina District, SF" },
+const CITY_OPTIONS = [
+  { id: "nyc", label: "New York" },
+  { id: "la", label: "Los Angeles" },
+  { id: "sf", label: "San Francisco" },
+  { id: "chicago", label: "Chicago" },
+  { id: "miami", label: "Miami" },
+  { id: "austin", label: "Austin" },
 ];
 
 export function StudioMap({
@@ -26,9 +27,7 @@ export function StudioMap({
   onSelectStudio: (studioId: string | null) => void;
 }) {
   const [locationOpen, setLocationOpen] = useState(false);
-  const [selectedLocation, setSelectedLocation] = useState(
-    NEIGHBORHOOD_OPTIONS[0]
-  );
+  const [selectedLocation, setSelectedLocation] = useState(CITY_OPTIONS[0]);
   const selectedStudio =
     studios.find((s) => s.id === selectedStudioId) ?? null;
 
@@ -129,8 +128,8 @@ export function StudioMap({
           </button>
 
           {locationOpen && (
-            <div className="mt-1.5 w-52 rounded-2xl bg-surface-bright border border-outline-variant shadow-lg p-1.5 space-y-0.5">
-              {NEIGHBORHOOD_OPTIONS.map((opt) => {
+            <div className="mt-1.5 w-44 rounded-2xl bg-surface-bright border border-outline-variant shadow-lg p-1.5 space-y-0.5">
+              {CITY_OPTIONS.map((opt) => {
                 const active = opt.id === selectedLocation.id;
                 return (
                   <button

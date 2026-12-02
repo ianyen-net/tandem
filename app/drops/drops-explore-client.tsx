@@ -19,6 +19,23 @@ const CATEGORIES: Array<"All" | StudioCategory> = [
   "HIIT",
 ];
 
+const CATEGORY_ACTIVE_PILL: Record<"All" | StudioCategory, string> = {
+  All: "bg-midnight text-white",
+  Cycle: "bg-primary text-on-primary",
+  Pilates: "bg-orchid text-on-orchid",
+  Boxing: "bg-tertiary-container text-on-tertiary-container",
+  Yoga: "bg-green-container text-on-green-container",
+  HIIT: "bg-butter-container text-on-butter",
+};
+
+const DROP_CARD_TONE: Record<StudioCategory, string> = {
+  Cycle: "bg-[#EFF4FF] hover:bg-[#E3ECFF]",
+  Pilates: "bg-[#FDF2FC] hover:bg-[#FDE2FA]",
+  Boxing: "bg-[#FFF2EC] hover:bg-[#FFE6DC]",
+  Yoga: "bg-[#EDF9F0] hover:bg-[#D9F7E2]",
+  HIIT: "bg-[#FFF9E6] hover:bg-[#FFF2CC]",
+};
+
 function matchMapStudioId(slug: string): string {
   const exact = MAP_STUDIOS.find((s) => s.slug === slug);
   if (exact) return exact.id;
@@ -86,7 +103,7 @@ export function DropsExploreClient({ items }: { items: ExploreDropItem[] }) {
               aria-pressed={active}
               className={`min-h-10 shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 active
-                  ? "bg-primary text-on-primary"
+                  ? CATEGORY_ACTIVE_PILL[category]
                   : "bg-surface-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
               }`}
             >
@@ -131,7 +148,9 @@ export function DropsExploreClient({ items }: { items: ExploreDropItem[] }) {
               <Link
                 key={item.drop.id}
                 href={href}
-                className="block rounded-3xl bg-surface-bright p-5 space-y-3 shadow-[0_1px_2px_rgba(27,31,28,0.05)] transition hover:ring-1 hover:ring-primary/30 active:scale-[0.995]"
+                className={`block rounded-[28px] p-5 space-y-3 transition active:scale-[0.995] ${
+                  DROP_CARD_TONE[item.category] ?? "bg-surface-low hover:bg-surface-container"
+                }`}
               >
                 {/* Top Meta Row */}
                 <div className="flex items-center justify-between gap-2">

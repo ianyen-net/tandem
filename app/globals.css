@@ -1,25 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --md-surface: #faf8f4;
+  /* Material 3 Expressive (Slides 326–333: Fitbit / Google Home / Pixel) */
+  --md-surface: #ffffff;
   --md-surface-bright: #ffffff;
-  --md-surface-container-low: #f4f0e8;
-  --md-surface-container: #ede7dc;
-  --md-surface-container-high: #e3dcd0;
-  --md-on-surface: #1b1f1c;
-  --md-on-surface-variant: #535c55;
-  --md-outline: #c7c1b6;
-  --md-outline-variant: #e3ddd2;
+  --md-surface-container-low: #eff3fa;
+  --md-surface-container: #e6edf7;
+  --md-surface-container-high: #dce4f0;
+  --md-on-surface: #1f1f1f;
+  --md-on-surface-variant: #444746;
+  --md-outline: #c4c7c5;
+  --md-outline-variant: #e1e5ec;
 
-  --md-primary: #214436;
-  --md-primary-hover: #19352a;
+  /* A1-30 / A1-90 Royal Blue Primary (Fitbit / Google Home / Messages) */
+  --md-primary: #0b57d0;
+  --md-primary-hover: #0842a0;
   --md-on-primary: #ffffff;
-  --md-primary-container: #d6e7de;
-  --md-on-primary-container: #0f2a1f;
+  --md-primary-container: #d3e3fd;
+  --md-on-primary-container: #041e49;
 
-  --md-tertiary: #8e4a33;
-  --md-tertiary-container: #f7e2da;
-  --md-on-tertiary-container: #3b1609;
+  /* Cooling Sky Accent (Fitbit active pill / Home cooling) */
+  --md-cooling-container: #c2e7ff;
+  --md-on-cooling: #004a77;
+
+  /* Fitbit Fresh Green (Goal progress / + FAB) */
+  --md-mint: #146c2e;
+  --md-emerald: #0f5223;
+  --md-green-container: #c4eed0;
+  --md-on-green-container: #0f5223;
+
+  /* Warm Heating Peach Accent (Slide 329 & 331) */
+  --md-tertiary: #8c2d09;
+  --md-tertiary-container: #ffdbcd;
+  --md-on-tertiary-container: #5c1900;
+
+  /* Slide 331 Expressive Accents (Midnight Navy, Orchid Pink, Lavender, Butter) */
+  --md-midnight: #0c143d;
+  --md-midnight-surface: #162154;
+  --md-orchid: #ffa8f0;
+  --md-orchid-container: #fde2fa;
+  --md-on-orchid: #4a0a42;
+  --md-periwinkle: #9bb5ff;
+  --md-lavender-container: #ede4ff;
+  --md-on-lavender: #381e72;
+  --md-butter-container: #fff2cc;
+  --md-on-butter: #543d00;
 
   --md-error: #b3261e;
   --md-error-container: #f9dedc;
@@ -43,16 +68,35 @@
   --color-primary-container: var(--md-primary-container);
   --color-on-primary-container: var(--md-on-primary-container);
 
+  --color-cooling-container: var(--md-cooling-container);
+  --color-on-cooling: var(--md-on-cooling);
+
+  --color-mint: var(--md-mint);
+  --color-emerald: var(--md-emerald);
+  --color-green-container: var(--md-green-container);
+  --color-on-green-container: var(--md-on-green-container);
+
   --color-tertiary: var(--md-tertiary);
   --color-tertiary-container: var(--md-tertiary-container);
   --color-on-tertiary-container: var(--md-on-tertiary-container);
+
+  --color-midnight: var(--md-midnight);
+  --color-midnight-surface: var(--md-midnight-surface);
+  --color-orchid: var(--md-orchid);
+  --color-orchid-container: var(--md-orchid-container);
+  --color-on-orchid: var(--md-on-orchid);
+  --color-periwinkle: var(--md-periwinkle);
+  --color-lavender-container: var(--md-lavender-container);
+  --color-on-lavender: var(--md-on-lavender);
+  --color-butter-container: var(--md-butter-container);
+  --color-on-butter: var(--md-on-butter);
 
   --color-error: var(--md-error);
   --color-error-container: var(--md-error-container);
   --color-on-error-container: var(--md-on-error-container);
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
@@ -66,4 +110,9 @@ body {
   background-color: var(--md-surface);
   color: var(--md-on-surface);
   font-family: var(--font-sans);
+  font-feature-settings: "tnum" on;
+}
+
+.font-display {
+  letter-spacing: -0.03em;
 }

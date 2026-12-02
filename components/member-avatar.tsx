@@ -1,3 +1,4 @@
+import { Award } from "lucide-react";
 import type { AvatarColor } from "@/lib/types/database";
 
 export const AVATAR_COLOR_OPTIONS: Array<{
@@ -14,7 +15,7 @@ export const AVATAR_COLOR_OPTIONS: Array<{
     bgClass: "bg-[#214436]",
     textClass: "text-[#F4F9F6]",
     ringClass: "ring-[#D6E7DE]",
-    avatarSrc: "/avatars/maya.jpg",
+    avatarSrc: "/avatars/maya.jpg?v=3",
   },
   {
     id: "terracotta",
@@ -22,7 +23,7 @@ export const AVATAR_COLOR_OPTIONS: Array<{
     bgClass: "bg-[#9A5238]",
     textClass: "text-[#FDF7F4]",
     ringClass: "ring-[#F7E2DA]",
-    avatarSrc: "/avatars/alex.jpg?v=2",
+    avatarSrc: "/avatars/jordan.jpg?v=3",
   },
   {
     id: "sage",
@@ -30,7 +31,7 @@ export const AVATAR_COLOR_OPTIONS: Array<{
     bgClass: "bg-[#557061]",
     textClass: "text-[#F6FAF7]",
     ringClass: "ring-[#DCEAE2]",
-    avatarSrc: "/avatars/elena.jpg",
+    avatarSrc: "/avatars/elena.jpg?v=3",
   },
   {
     id: "sand",
@@ -38,7 +39,7 @@ export const AVATAR_COLOR_OPTIONS: Array<{
     bgClass: "bg-[#B58B5B]",
     textClass: "text-[#FFFDF9]",
     ringClass: "ring-[#F2E6D6]",
-    avatarSrc: "/avatars/jordan.jpg",
+    avatarSrc: "/avatars/sienna.jpg?v=3",
   },
   {
     id: "plum",
@@ -46,7 +47,7 @@ export const AVATAR_COLOR_OPTIONS: Array<{
     bgClass: "bg-[#6A4C5E]",
     textClass: "text-[#FCF7FA]",
     ringClass: "ring-[#EADDE5]",
-    avatarSrc: "/avatars/priya.jpg",
+    avatarSrc: "/avatars/priya.jpg?v=3",
   },
   {
     id: "espresso",
@@ -54,13 +55,13 @@ export const AVATAR_COLOR_OPTIONS: Array<{
     bgClass: "bg-[#3E332C]",
     textClass: "text-[#FAF6F2]",
     ringClass: "ring-[#E4DDD5]",
-    avatarSrc: "/avatars/sienna.jpg",
+    avatarSrc: "/avatars/akin.jpg?v=3",
   },
 ];
 
 const NAMED_AVATAR_MAP: Record<string, string> = {
+  alex: "/avatars/alex.jpg?v=4",
   maya: "/avatars/maya.jpg?v=3",
-  alex: "/avatars/alex.jpg?v=2",
   elena: "/avatars/elena.jpg?v=3",
   jordan: "/avatars/jordan.jpg?v=3",
   priya: "/avatars/priya.jpg?v=3",
@@ -69,10 +70,14 @@ const NAMED_AVATAR_MAP: Record<string, string> = {
   akin: "/avatars/akin.jpg?v=3",
   "coach lauren": "/avatars/lauren.jpg?v=3",
   lauren: "/avatars/lauren.jpg?v=3",
+  "coach noah": "/avatars/jordan.jpg?v=3",
+  noah: "/avatars/jordan.jpg?v=3",
+  "coach jess leigh": "/avatars/lauren.jpg?v=3",
+  "jess leigh": "/avatars/lauren.jpg?v=3",
   naomi: "/avatars/priya.jpg?v=3",
   marcus: "/avatars/jordan.jpg?v=3",
   camille: "/avatars/maya.jpg?v=3",
-  devon: "/avatars/alex.jpg?v=2",
+  devon: "/avatars/akin.jpg?v=3",
   chloe: "/avatars/elena.jpg?v=3",
 };
 
@@ -95,11 +100,13 @@ export function MemberAvatar({
   color,
   size = "md",
   showStatusDot = false,
+  isInstructor = false,
 }: {
   firstName: string;
   color?: AvatarColor | null;
   size?: "xs" | "sm" | "md" | "lg";
   showStatusDot?: boolean;
+  isInstructor?: boolean;
 }) {
   const normalizedName = firstName.trim().toLowerCase();
   const palette = getAvatarPalette(color, firstName);
@@ -119,6 +126,13 @@ export function MemberAvatar({
     lg: "h-3.5 w-3.5",
   }[size];
 
+  const instructorBadgeClasses = {
+    xs: "h-3.5 w-3.5",
+    sm: "h-4 w-4",
+    md: "h-5 w-5",
+    lg: "h-6 w-6",
+  }[size];
+
   return (
     <span
       className={`relative inline-flex shrink-0 items-center justify-center rounded-full select-none ring-2 ${palette.bgClass} ${palette.ringClass} ${sizeClasses}`}
@@ -129,10 +143,20 @@ export function MemberAvatar({
         alt={firstName}
         className="h-full w-full rounded-full object-cover"
       />
-      {showStatusDot && (
+      {isInstructor ? (
         <span
-          className={`absolute -bottom-0.5 -right-0.5 rounded-full bg-emerald-500 ring-2 ring-surface-bright ${dotSizeClasses}`}
-        />
+          title="Instructor"
+          aria-label="Instructor"
+          className={`absolute -bottom-0.5 -right-0.5 rounded-full bg-primary text-on-primary ring-2 ring-surface-bright inline-flex items-center justify-center ${instructorBadgeClasses}`}
+        >
+          <Award className="h-3 w-3" />
+        </span>
+      ) : (
+        showStatusDot && (
+          <span
+            className={`absolute -bottom-0.5 -right-0.5 rounded-full bg-[#146C2E] ring-2 ring-surface-bright ${dotSizeClasses}`}
+          />
+        )
       )}
     </span>
   );

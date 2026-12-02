@@ -6,17 +6,19 @@ import { ChevronRight } from "lucide-react";
 import { MemberAvatar } from "@/components/member-avatar";
 import { StudioLogo } from "@/components/studio-logo";
 import { BuddyChatDrawer } from "@/components/buddy-chat-drawer";
+import { PersonProfileSheet } from "@/components/person-profile-sheet";
+import { getPersonProfile } from "@/lib/member-profiles";
 import type { AvatarColor } from "@/lib/types/database";
 import type { FriendWithMessages } from "@/lib/data";
 
 const WEEK_DAYS = [
-  { key: "tue", short: "Tue", dayNum: 2, fullLabel: "Tue, Dec 2" },
-  { key: "wed", short: "Wed", dayNum: 3, fullLabel: "Wed, Dec 3" },
-  { key: "thu", short: "Thu", dayNum: 4, fullLabel: "Thu, Dec 4" },
-  { key: "fri", short: "Fri", dayNum: 5, fullLabel: "Fri, Dec 5" },
-  { key: "sat", short: "Sat", dayNum: 6, fullLabel: "Sat, Dec 6" },
-  { key: "sun", short: "Sun", dayNum: 7, fullLabel: "Sun, Dec 7" },
-  { key: "mon", short: "Mon", dayNum: 8, fullLabel: "Mon, Dec 8" },
+  { key: "wed", short: "Wed", dayNum: 2, fullLabel: "Wed, Dec 2" },
+  { key: "thu", short: "Thu", dayNum: 3, fullLabel: "Thu, Dec 3" },
+  { key: "fri", short: "Fri", dayNum: 4, fullLabel: "Fri, Dec 4" },
+  { key: "sat", short: "Sat", dayNum: 5, fullLabel: "Sat, Dec 5" },
+  { key: "sun", short: "Sun", dayNum: 6, fullLabel: "Sun, Dec 6" },
+  { key: "mon", short: "Mon", dayNum: 7, fullLabel: "Mon, Dec 7" },
+  { key: "tue", short: "Tue", dayNum: 8, fullLabel: "Tue, Dec 8" },
 ] as const;
 
 type DayKey = (typeof WEEK_DAYS)[number]["key"];
@@ -50,6 +52,8 @@ export function FriendsWeekCalendar({
   };
 }) {
   const [selectedDay, setSelectedDay] = useState<DayKey | "all">("all");
+  const [selectedFriend, setSelectedFriend] =
+    useState<FriendWithMessages | null>(null);
 
   const friendsByDay = useMemo(() => {
     const map = new Map<DayKey, FriendWithMessages[]>();
@@ -73,7 +77,7 @@ export function FriendsWeekCalendar({
   return (
     <div className="space-y-4">
       {/* Compact 7-Day Weekly Strip with Friend Avatars */}
-      <section className="rounded-3xl bg-surface-bright p-3.5 shadow-[0_1px_2px_rgba(27,31,28,0.05)] space-y-2.5">
+      <section className="rounded-[28px] bg-surface-low p-3.5 space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <span className="text-xs font-semibold text-on-surface">
             This Week
@@ -163,9 +167,14 @@ export function FriendsWeekCalendar({
                         key={friend.id}
                         className="px-4 py-3 flex items-center justify-between gap-3"
                       >
-                        {/* Left: Friend Avatar + Overlapped Real Studio Logo */}
+                        {/* Left: Clickable Friend Avatar + Overlapped Real Studio Logo */}
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="relative shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedFriend(friend)}
+                            aria-label={`View ${friend.first_name}'s profile`}
+                            className="relative shrink-0 cursor-pointer"
+                          >
                             <MemberAvatar
                               firstName={friend.first_name}
                               color={friend.avatar_color}
@@ -176,28 +185,32 @@ export function FriendsWeekCalendar({
                               size="xs"
                               className="absolute -bottom-1 -right-1 ring-2 ring-surface-bright"
                             />
-                          </div>
+                          </button>
 
-                          {/* Middle: Compact 2-line Friend + Studio/Class */}
-                          <Link
-                            href={joinHref}
-                            className="min-w-0 flex-1 group"
-                          >
+                          {/* Middle: Compact 2-line Friend (opens profile) + Studio/Class (opens drop) */}
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 text-sm">
-                              <span className="font-semibold text-on-surface truncate">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedFriend(friend)}
+                                className="font-semibold text-on-surface truncate hover:underline cursor-pointer"
+                              >
                                 {friend.first_name}
-                              </span>
+                              </button>
                               <span className="text-xs text-on-surface-variant shrink-0">
                                 · {extractTimeOnly(friend.class_time_label)}
                               </span>
                             </div>
-                            <p className="text-xs text-on-surface-variant truncate group-hover:text-primary transition">
+                            <Link
+                              href={joinHref}
+                              className="block text-xs text-on-surface-variant truncate hover:text-primary transition"
+                            >
                               <span className="font-semibold text-on-surface">
                                 {friend.studio_name}
                               </span>{" "}
                               · {friend.class_name}
-                            </p>
-                          </Link>
+                            </Link>
+                          </div>
                         </div>
 
                         {/* Right: Compact Message Icon + Join Chevron */}
@@ -230,6 +243,28 @@ export function FriendsWeekCalendar({
             );
           })}
         </div>
+      )}
+
+      {selectedFriend && (
+        <PersonProfileSheet
+          key={selectedFriend.friend_id}
+          profile={getPersonProfile({
+            memberId: selectedFriend.friend_id,
+            firstName: selectedFriend.first_name,
+            avatarColor: selectedFriend.avatar_color,
+            experienceLevel: selectedFriend.experience_level,
+            vibeTag: selectedFriend.vibe_tag,
+            studioName: selectedFriend.studio_name,
+            neighborhood: selectedFriend.neighborhood,
+            className: selectedFriend.class_name,
+            classTimeLabel: selectedFriend.class_time_label,
+          })}
+          viewer={viewer}
+          activeDropId={selectedFriend.drop_id ?? "friend-chat"}
+          isConnected={true}
+          initialMessages={selectedFriend.messages}
+          onClose={() => setSelectedFriend(null)}
+        />
       )}
     </div>
   );

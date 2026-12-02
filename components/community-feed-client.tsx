@@ -5,21 +5,22 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   Award,
+  Calendar,
   Check,
   ChevronDown,
   Loader2,
-  MapPin,
   MessageSquare,
   Navigation,
   Plus,
   Send,
-  UserCheck,
   UserPlus,
   X,
 } from "lucide-react";
 import { MemberAvatar } from "@/components/member-avatar";
 import { StudioLogo } from "@/components/studio-logo";
 import { BuddyChatDrawer } from "@/components/buddy-chat-drawer";
+import { PersonProfileSheet } from "@/components/person-profile-sheet";
+import { getPersonProfile, type PersonProfile } from "@/lib/member-profiles";
 import {
   addFeedCommentAction,
   toggleFeedReactionAction,
@@ -52,13 +53,30 @@ const INSTRUCTOR_TAGS = [
   "🔥 Class Theme",
 ];
 
-const NEIGHBORHOOD_OPTIONS = [
-  { id: "soho-noho", label: "SoHo · NoHo, NYC" },
-  { id: "west-village", label: "West Village, NYC" },
-  { id: "williamsburg", label: "Williamsburg, BK" },
-  { id: "santa-monica", label: "Venice · Santa Monica, LA" },
-  { id: "marina-sf", label: "Marina District, SF" },
+const CITY_OPTIONS = [
+  { id: "nyc", label: "New York" },
+  { id: "la", label: "Los Angeles" },
+  { id: "sf", label: "San Francisco" },
+  { id: "chicago", label: "Chicago" },
+  { id: "miami", label: "Miami" },
+  { id: "austin", label: "Austin" },
 ];
+
+const STUDIO_CARD_TONES: Record<string, string> = {
+  Cycle: "bg-[#E3ECFF]",
+  Pilates: "bg-[#FDE2FA]",
+  Boxing: "bg-[#FFE6DC]",
+  Yoga: "bg-[#D9F7E2]",
+  HIIT: "bg-[#FFF2CC]",
+};
+
+const MEMBER_CARD_TONES: Record<string, string> = {
+  Cycle: "bg-[#EFF4FF]",
+  Pilates: "bg-[#FDF2FC]",
+  Boxing: "bg-[#FFF2EC]",
+  Yoga: "bg-[#EDF9F0]",
+  HIIT: "bg-[#FFF9E6]",
+};
 
 function ThreadCard({
   thread,
@@ -66,7 +84,9 @@ function ThreadCard({
   viewer,
   pairedBuddyMessages,
   signUpHref,
-  initialIsFriend,
+  isConnected,
+  onToggleFriendLocal,
+  onSelectProfile,
 }: {
   thread: CommunityThread;
   activeDropId: string;
@@ -77,20 +97,20 @@ function ThreadCard({
   };
   pairedBuddyMessages: BuddyMessageView[];
   signUpHref: string;
-  initialIsFriend: boolean;
+  isConnected: boolean;
+  onToggleFriendLocal: (memberId: string, nextState: boolean) => void;
+  onSelectProfile: (profile: PersonProfile) => void;
 }) {
   const [reactions, setReactions] = useState(thread.reactions);
   const [comments, setComments] = useState<CommunityThreadComment[]>(
     thread.comments
   );
-  const [showComments, setShowComments] = useState(thread.comments.length > 0);
+  const [commentsExpanded, setCommentsExpanded] = useState(false);
   const [commentDraft, setCommentDraft] = useState("");
-  const [isFriend, setIsFriend] = useState(
-    initialIsFriend || thread.isConnectedByViewer
-  );
   const [isPending, startTransition] = useTransition();
   const commentSeqRef = useRef(0);
 
+  const isFriend = isConnected || thread.isConnectedByViewer;
   const isInstructor = thread.authorRole === "instructor";
   const isLiveAarmyDropThread =
     thread.studioId === "studio-aarmy" &&
@@ -99,7 +119,7 @@ function ThreadCard({
 
   function handleToggleFriend() {
     const nextState = !isFriend;
-    setIsFriend(nextState);
+    onToggleFriendLocal(thread.authorMemberId, nextState);
 
     startTransition(async () => {
       await toggleFriendAction({
@@ -116,6 +136,23 @@ function ThreadCard({
         dropId: thread.studioId === "studio-aarmy" ? activeDropId : null,
       });
     });
+  }
+
+  function handleOpenAuthorProfile() {
+    onSelectProfile(
+      getPersonProfile({
+        memberId: thread.authorMemberId,
+        firstName: thread.authorFirstName,
+        avatarColor: thread.authorAvatarColor,
+        role: isInstructor ? "instructor" : "member",
+        experienceLevel: thread.authorExperience,
+        vibeTag: thread.authorVibe,
+        studioName: thread.studioName,
+        neighborhood: thread.neighborhood,
+        className: thread.className,
+        classTimeLabel: thread.classTimeLabel,
+      })
+    );
   }
 
   function handleToggleReaction(emoji: ReactionEmoji) {
@@ -160,7 +197,7 @@ function ThreadCard({
 
     setComments((prev) => [...prev, optimistic]);
     setCommentDraft("");
-    setShowComments(true);
+    setCommentsExpanded(true);
 
     if (isLiveAarmyDropThread) {
       startTransition(async () => {
@@ -174,39 +211,51 @@ function ThreadCard({
     }
   }
 
+  const memberTone =
+    MEMBER_CARD_TONES[thread.studioCategory] ?? "bg-surface-low";
+
   return (
     <article
-      className={`rounded-3xl p-5 space-y-3.5 shadow-[0_1px_2px_rgba(27,31,28,0.05)] ${
-        isInstructor ? "bg-surface-bright ring-1 ring-primary/20" : "bg-surface-bright"
+      className={`rounded-[28px] p-5 space-y-3.5 transition ${
+        isInstructor
+          ? "bg-midnight text-white"
+          : `${memberTone} text-on-surface`
       }`}
     >
       {/* Author Row + Top-Right Add Friend Icon */}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={handleOpenAuthorProfile}
+          className="flex items-center gap-3 min-w-0 text-left group cursor-pointer"
+        >
           <MemberAvatar
             firstName={thread.authorFirstName}
             color={thread.authorAvatarColor}
             size="md"
             showStatusDot={thread.attendance === "taking_class"}
+            isInstructor={isInstructor}
           />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-base font-semibold text-on-surface truncate">
+              <span
+                className={`text-base font-bold truncate group-hover:underline ${
+                  isInstructor ? "text-white" : "text-on-surface"
+                }`}
+              >
                 {thread.authorFirstName}
               </span>
-              {isInstructor && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-on-surface px-2 py-0.5 text-[10px] font-semibold text-surface-bright">
-                  <Award className="h-3 w-3" />
-                  <span>Instructor</span>
-                </span>
-              )}
               {thread.isPairedWithViewer && (
-                <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-on-primary">
+                <span className="rounded-full bg-orchid px-2 py-0.5 text-[10px] font-bold text-on-orchid">
                   Paired
                 </span>
               )}
             </div>
-            <p className="text-xs text-on-surface-variant truncate">
+            <p
+              className={`text-xs truncate ${
+                isInstructor ? "text-periwinkle" : "text-on-surface-variant"
+              }`}
+            >
               {isInstructor
                 ? `${thread.studioName} Coach${
                     thread.threadTag ? ` · ${thread.threadTag}` : ""
@@ -216,46 +265,51 @@ function ThreadCard({
                   }`}
             </p>
           </div>
-        </div>
+        </button>
 
-        {thread.authorMemberId !== viewer.id && !thread.isPairedWithViewer && (
-          <button
-            type="button"
-            onClick={handleToggleFriend}
-            aria-label={
-              isFriend
-                ? `Added ${thread.authorFirstName} as friend`
-                : `Add ${thread.authorFirstName} as friend`
-            }
-            aria-pressed={isFriend}
-            title={
-              isFriend
-                ? `Friends with ${thread.authorFirstName}`
-                : `Add ${thread.authorFirstName} as friend`
-            }
-            className={`h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-full transition cursor-pointer ${
-              isFriend
-                ? "bg-primary-container text-primary"
-                : "bg-surface-low text-on-surface-variant hover:bg-primary hover:text-on-primary"
-            }`}
-          >
-            {isFriend ? (
-              <UserCheck className="h-4 w-4" />
-            ) : (
+        {thread.authorMemberId !== viewer.id &&
+          !thread.isPairedWithViewer &&
+          !isFriend && (
+            <button
+              type="button"
+              onClick={handleToggleFriend}
+              aria-label={`Add ${thread.authorFirstName} as friend`}
+              title={`Add ${thread.authorFirstName} as friend`}
+              className={`h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-full transition cursor-pointer ${
+                isInstructor
+                  ? "bg-midnight-surface text-orchid hover:bg-orchid hover:text-on-orchid"
+                  : "bg-surface-bright text-on-surface-variant hover:bg-primary hover:text-on-primary"
+              }`}
+            >
               <UserPlus className="h-4 w-4" />
-            )}
-          </button>
-        )}
+            </button>
+          )}
       </div>
 
-      {/* Flat Inline Studio & Class Meta Line */}
-      <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant">
+      {/* Flat Inline Studio & Upcoming Class Meta Line (Calendar icon) */}
+      <div
+        className={`flex items-center justify-between gap-2 text-xs ${
+          isInstructor ? "text-white/80" : "text-on-surface-variant"
+        }`}
+      >
         <div className="flex items-center gap-1.5 min-w-0">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
-          <span className="font-semibold text-on-surface shrink-0">
+          <Calendar
+            className={`h-3.5 w-3.5 shrink-0 ${
+              isInstructor ? "text-orchid" : "text-primary"
+            }`}
+          />
+          <span
+            className={`shrink-0 ${
+              isInstructor ? "font-bold text-white" : "font-semibold text-on-surface"
+            }`}
+          >
             {thread.studioName}
           </span>
-          <span className="truncate">
+          <span
+            className={`truncate ${
+              isInstructor ? "font-bold text-white" : ""
+            }`}
+          >
             · {thread.className} · {thread.classTimeLabel}
           </span>
         </div>
@@ -263,7 +317,9 @@ function ThreadCard({
         {thread.studioId === "studio-aarmy" && (
           <Link
             href={signUpHref}
-            className="shrink-0 inline-flex items-center gap-0.5 font-semibold text-primary hover:underline"
+            className={`shrink-0 inline-flex items-center gap-0.5 font-semibold hover:underline ${
+              isInstructor ? "text-orchid" : "text-primary"
+            }`}
           >
             <span>Join</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -272,7 +328,11 @@ function ThreadCard({
       </div>
 
       {/* Post Body */}
-      <p className="text-[15px] text-on-surface leading-relaxed">
+      <p
+        className={`text-[15px] leading-relaxed ${
+          isInstructor ? "text-white/95" : "text-on-surface"
+        }`}
+      >
         {thread.body}
       </p>
 
@@ -289,9 +349,13 @@ function ThreadCard({
                 aria-label={`${meta.label} reaction`}
                 aria-pressed={r.reactedByViewer}
                 className={`min-h-9 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                  r.reactedByViewer
+                  isInstructor
+                    ? r.reactedByViewer
+                      ? "bg-orchid text-on-orchid font-semibold"
+                      : "bg-midnight-surface text-white/85 hover:bg-white/15"
+                    : r.reactedByViewer
                     ? "bg-primary-container text-on-primary-container font-semibold"
-                    : "bg-surface-low text-on-surface-variant hover:bg-surface-container"
+                    : "bg-surface-bright text-on-surface-variant hover:bg-surface-container"
                 }`}
               >
                 <span aria-hidden="true">{meta.icon}</span>
@@ -303,64 +367,132 @@ function ThreadCard({
 
         <button
           type="button"
-          onClick={() => setShowComments((prev) => !prev)}
-          className="min-h-9 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-on-surface-variant hover:text-on-surface transition cursor-pointer"
+          onClick={() => setCommentsExpanded((prev) => !prev)}
+          aria-expanded={commentsExpanded}
+          aria-label={
+            commentsExpanded ? "Collapse comments" : "View comments and reply"
+          }
+          className={`min-h-9 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+            isInstructor
+              ? "text-periwinkle hover:text-white"
+              : "text-on-surface-variant hover:text-on-surface"
+          }`}
         >
-          <MessageSquare className="h-3.5 w-3.5" />
-          <span>{comments.length > 0 ? comments.length : "Reply"}</span>
+          <MessageSquare className="h-4 w-4" />
+          {comments.length > 0 && <span>{comments.length}</span>}
         </button>
       </div>
 
-      {/* Flat Threaded Comments */}
-      {showComments && (
-        <div className="border-t border-outline-variant/60 pt-3.5 space-y-3">
-          {comments.length > 0 && (
-            <div className="space-y-2.5">
-              {comments.map((c) => (
-                <div key={c.id} className="flex items-start gap-2.5">
+      {/* Show 1 top comment by default; rest + reply input behind the comment icon button */}
+      {(comments.length > 0 || commentsExpanded) && (
+        <div
+          className={`border-t pt-3 space-y-2.5 ${
+            isInstructor ? "border-white/15" : "border-outline-variant/60"
+          }`}
+        >
+          {(commentsExpanded ? comments : comments.slice(0, 1)).map((c) => {
+            const openCommenter = () =>
+              onSelectProfile(
+                getPersonProfile({
+                  memberId: `commenter-${c.authorFirstName.toLowerCase()}`,
+                  firstName: c.authorFirstName,
+                  avatarColor: c.authorAvatarColor,
+                  studioName: thread.studioName,
+                  neighborhood: thread.neighborhood,
+                  className: thread.className,
+                  classTimeLabel: thread.classTimeLabel,
+                })
+              );
+
+            return (
+              <div key={c.id} className="flex items-start gap-2.5">
+                <button
+                  type="button"
+                  onClick={openCommenter}
+                  aria-label={`View ${c.authorFirstName}'s profile`}
+                  className="shrink-0 cursor-pointer"
+                >
                   <MemberAvatar
                     firstName={c.authorFirstName}
                     color={c.authorAvatarColor}
                     size="xs"
                   />
-                  <p className="min-w-0 flex-1 text-xs leading-relaxed pt-0.5">
-                    <span className="font-semibold text-on-surface mr-1.5">
-                      {c.authorFirstName}
-                    </span>
-                    <span className="text-on-surface-variant">{c.body}</span>
-                  </p>
-                </div>
-              ))}
-            </div>
+                </button>
+                <p className="min-w-0 flex-1 text-xs leading-relaxed pt-0.5">
+                  <button
+                    type="button"
+                    onClick={openCommenter}
+                    className={`font-semibold mr-1.5 hover:underline cursor-pointer ${
+                      isInstructor ? "text-white" : "text-on-surface"
+                    }`}
+                  >
+                    {c.authorFirstName}
+                  </button>
+                  <span
+                    className={
+                      isInstructor ? "text-white/80" : "text-on-surface-variant"
+                    }
+                  >
+                    {c.body}
+                  </span>
+                </p>
+              </div>
+            );
+          })}
+
+          {!commentsExpanded && comments.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setCommentsExpanded(true)}
+              className={`text-xs font-semibold hover:underline pl-9 cursor-pointer ${
+                isInstructor ? "text-orchid" : "text-primary"
+              }`}
+            >
+              View {comments.length - 1} more{" "}
+              {comments.length - 1 === 1 ? "comment" : "comments"}
+            </button>
           )}
 
-          <form onSubmit={handleAddComment} className="flex items-center gap-2">
-            <MemberAvatar
-              firstName={viewer.first_name}
-              color={viewer.avatar_color}
-              size="xs"
-            />
-            <input
-              type="text"
-              maxLength={240}
-              value={commentDraft}
-              onChange={(e) => setCommentDraft(e.target.value)}
-              placeholder={`Reply to ${thread.authorFirstName}...`}
-              className="min-h-10 flex-1 rounded-full bg-surface-low px-3.5 py-2 text-xs text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/20"
-            />
-            <button
-              type="submit"
-              disabled={isPending || !commentDraft.trim()}
-              aria-label={`Comment on ${thread.authorFirstName}'s thread`}
-              className="h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-full bg-primary text-on-primary transition hover:bg-primary-hover disabled:opacity-40 cursor-pointer"
+          {commentsExpanded && (
+            <form
+              onSubmit={handleAddComment}
+              className="flex items-center gap-2 pt-0.5"
             >
-              {isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Send className="h-3.5 w-3.5" />
-              )}
-            </button>
-          </form>
+              <MemberAvatar
+                firstName={viewer.first_name}
+                color={viewer.avatar_color}
+                size="xs"
+              />
+              <input
+                type="text"
+                maxLength={240}
+                value={commentDraft}
+                onChange={(e) => setCommentDraft(e.target.value)}
+                placeholder={`Reply to ${thread.authorFirstName}...`}
+                className={`min-h-10 flex-1 rounded-full px-3.5 py-2 text-xs focus:outline-none focus:ring-2 ${
+                  isInstructor
+                    ? "bg-midnight-surface text-white placeholder:text-white/50 focus:ring-orchid/40"
+                    : "bg-surface-bright text-on-surface placeholder:text-on-surface-variant/60 focus:ring-primary/20"
+                }`}
+              />
+              <button
+                type="submit"
+                disabled={isPending || !commentDraft.trim()}
+                aria-label={`Comment on ${thread.authorFirstName}'s thread`}
+                className={`h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-full transition disabled:opacity-40 cursor-pointer ${
+                  isInstructor
+                    ? "bg-orchid text-on-orchid hover:bg-orchid/90"
+                    : "bg-primary text-on-primary hover:bg-primary-hover"
+                }`}
+              >
+                {isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </form>
+          )}
         </div>
       )}
 
@@ -412,17 +544,29 @@ export function CommunityFeedClient({
 }) {
   const [threads, setThreads] = useState<CommunityThread[]>(initialThreads);
   const [feedSubTab, setFeedSubTab] = useState<
-    "all" | "my_classes" | "following_instructors"
+    "all" | "my_classes" | "following"
   >("all");
   const [followedStudioIds, setFollowedStudioIds] = useState<string[]>([
     "studio-aarmy",
     "studio-solidcore",
   ]);
   const [locationOpen, setLocationOpen] = useState(false);
-  const [selectedLocation, setSelectedLocation] = useState(
-    NEIGHBORHOOD_OPTIONS[0]
-  );
+  const [selectedLocation, setSelectedLocation] = useState(CITY_OPTIONS[0]);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [friendIds, setFriendIds] = useState<string[]>(initialFriendIds);
+  const [selectedProfile, setSelectedProfile] = useState<PersonProfile | null>(
+    null
+  );
+
+  function handleConnectionChange(memberId: string, connected: boolean) {
+    setFriendIds((prev) =>
+      connected
+        ? prev.includes(memberId)
+          ? prev
+          : [...prev, memberId]
+        : prev.filter((id) => id !== memberId)
+    );
+  }
 
   function toggleFollowStudio(studioId: string) {
     setFollowedStudioIds((prev) =>
@@ -444,25 +588,17 @@ export function CommunityFeedClient({
   const [postBody, setPostBody] = useState("");
   const postSeqRef = useRef(0);
 
-  const friendIdSet = useMemo(
-    () => new Set(initialFriendIds),
-    [initialFriendIds]
-  );
+  const friendIdSet = useMemo(() => new Set(friendIds), [friendIds]);
 
   const visibleThreads = useMemo(() => {
     if (feedSubTab === "my_classes") {
-      return threads.filter(
-        (t) =>
-          t.authorRole === "instructor" &&
-          signedUpClassNames.includes(t.className)
-      );
+      return threads.filter((t) => signedUpClassNames.includes(t.className));
     }
-    if (feedSubTab === "following_instructors") {
+    if (feedSubTab === "following") {
       return threads.filter(
         (t) =>
-          t.authorRole === "instructor" &&
-          (followedStudioIds.includes(t.studioId) ||
-            friendIdSet.has(t.authorMemberId))
+          followedStudioIds.includes(t.studioId) ||
+          friendIdSet.has(t.authorMemberId)
       );
     }
     return threads;
@@ -537,8 +673,8 @@ export function CommunityFeedClient({
         </button>
 
         {locationOpen && (
-          <div className="absolute left-0 mt-1.5 w-56 rounded-2xl bg-surface-bright border border-outline-variant shadow-lg p-1.5 space-y-0.5 z-40">
-            {NEIGHBORHOOD_OPTIONS.map((opt) => {
+          <div className="absolute left-0 mt-1.5 w-44 rounded-2xl bg-surface-bright border border-outline-variant shadow-lg p-1.5 space-y-0.5 z-40">
+            {CITY_OPTIONS.map((opt) => {
               const active = opt.id === selectedLocation.id;
               return (
                 <button
@@ -576,11 +712,12 @@ export function CommunityFeedClient({
         <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 -mx-5 px-5">
           {studios.map((studio) => {
             const isFollowing = followedStudioIds.includes(studio.id);
+            const cardTone = STUDIO_CARD_TONES[studio.category] ?? "bg-surface-low";
 
             return (
               <div
                 key={studio.id}
-                className="w-36 shrink-0 rounded-3xl bg-surface-bright p-3.5 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(27,31,28,0.05)]"
+                className={`w-36 shrink-0 rounded-[24px] p-3.5 flex flex-col justify-between gap-3 ${cardTone}`}
               >
                 <div className="space-y-2">
                   <StudioLogo studioName={studio.name} size="md" />
@@ -627,7 +764,7 @@ export function CommunityFeedClient({
         <button
           type="button"
           onClick={() => setComposerOpen(true)}
-          className="min-h-13 w-full rounded-full bg-surface-bright px-4 py-2.5 flex items-center justify-between gap-3 text-left shadow-[0_1px_2px_rgba(27,31,28,0.05)] hover:ring-1 hover:ring-primary/30 transition cursor-pointer"
+          className="min-h-13 w-full rounded-full bg-surface-low px-4 py-2 flex items-center justify-between gap-3 text-left hover:bg-surface-container transition cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
             <MemberAvatar
@@ -639,7 +776,7 @@ export function CommunityFeedClient({
               Post about a class, song request, or challenge...
             </span>
           </div>
-          <span className="h-9 w-9 shrink-0 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+          <span className="h-10 w-10 shrink-0 rounded-2xl bg-green-container text-on-green-container inline-flex items-center justify-center">
             <Plus className="h-4 w-4" />
           </span>
         </button>
@@ -768,17 +905,17 @@ export function CommunityFeedClient({
           >
             <Send className="h-4 w-4" />
             <span>
-              {postAsInstructor ? "Post Instructor Thread" : "Post to Feed"}
+              {postAsInstructor ? "Post Instructor Thread" : "Post to Home"}
             </span>
           </button>
         </form>
       )}
 
-      {/* Feed Sub-Tabs: All vs My Class Instructors vs Following Instructors */}
+      {/* Home Sub-Tabs: All vs My classes vs Following */}
       <div className="space-y-3 pt-1">
         <div
           role="tablist"
-          aria-label="Feed filters"
+          aria-label="Home filters"
           className="flex items-center gap-1 border-b border-outline-variant/80"
         >
           <button
@@ -788,11 +925,11 @@ export function CommunityFeedClient({
             onClick={() => setFeedSubTab("all")}
             className={`min-h-11 px-3 py-2 text-xs font-semibold border-b-2 transition cursor-pointer ${
               feedSubTab === "all"
-                ? "border-primary text-primary"
+                ? "border-primary text-on-surface"
                 : "border-transparent text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            All Feed
+            All
           </button>
 
           <button
@@ -802,41 +939,41 @@ export function CommunityFeedClient({
             onClick={() => setFeedSubTab("my_classes")}
             className={`min-h-11 px-3 py-2 text-xs font-semibold border-b-2 transition cursor-pointer ${
               feedSubTab === "my_classes"
-                ? "border-primary text-primary"
+                ? "border-primary text-on-surface"
                 : "border-transparent text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            My Class Coaches
+            My classes
           </button>
 
           <button
             type="button"
             role="tab"
-            aria-selected={feedSubTab === "following_instructors"}
-            onClick={() => setFeedSubTab("following_instructors")}
+            aria-selected={feedSubTab === "following"}
+            onClick={() => setFeedSubTab("following")}
             className={`min-h-11 px-3 py-2 text-xs font-semibold border-b-2 transition cursor-pointer ${
-              feedSubTab === "following_instructors"
-                ? "border-primary text-primary"
+              feedSubTab === "following"
+                ? "border-primary text-on-surface"
                 : "border-transparent text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            Following Coaches
+            Following
           </button>
         </div>
       </div>
 
       {/* Thread Feed */}
       {visibleThreads.length === 0 ? (
-        <div className="rounded-3xl bg-surface-bright p-7 text-center space-y-3 shadow-[0_1px_2px_rgba(27,31,28,0.05)]">
+        <div className="rounded-3xl bg-surface-low border border-outline-variant p-7 text-center space-y-3">
           <p className="font-display text-lg font-semibold text-on-surface">
             {feedSubTab === "my_classes"
-              ? "No signed-up class coach threads yet"
-              : "No instructor threads from studios you follow"}
+              ? "No threads for your classes yet"
+              : "No posts from studios or friends you follow"}
           </p>
           <p className="text-xs text-on-surface-variant leading-relaxed max-w-xs mx-auto">
             {feedSubTab === "my_classes"
-              ? "Sign up for an upcoming class to see song requests, sprint challenges, and updates from the instructor teaching your session."
-              : "Follow studios above to see song requests and challenges from their instructors here."}
+              ? "Sign up for an upcoming class to see updates, song requests, and classmates in your session."
+              : "Follow studios above or connect with classmates to see their updates here."}
           </p>
           {feedSubTab === "my_classes" && (
             <Link
@@ -857,10 +994,24 @@ export function CommunityFeedClient({
               viewer={viewer}
               pairedBuddyMessages={pairedBuddyMessages}
               signUpHref={signUpHref}
-              initialIsFriend={friendIdSet.has(thread.authorMemberId)}
+              isConnected={friendIdSet.has(thread.authorMemberId)}
+              onToggleFriendLocal={handleConnectionChange}
+              onSelectProfile={setSelectedProfile}
             />
           ))}
         </div>
+      )}
+
+      {selectedProfile && (
+        <PersonProfileSheet
+          key={selectedProfile.memberId}
+          profile={selectedProfile}
+          viewer={viewer}
+          activeDropId={activeDropId}
+          isConnected={friendIdSet.has(selectedProfile.memberId)}
+          onConnectionChange={handleConnectionChange}
+          onClose={() => setSelectedProfile(null)}
+        />
       )}
     </div>
   );

@@ -26,12 +26,12 @@ export default async function FriendsPage() {
       <div className="space-y-5">
         {/* App Top Bar */}
         <header className="flex items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3 py-1 text-[11px] font-semibold text-on-primary-container">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3 py-1 text-[11px] font-bold tracking-wide text-on-primary-container">
               <TandemMark className="h-3.5 w-3.5" />
               <span>Tandem</span>
             </span>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-on-surface pt-0.5">
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-on-surface pt-0.5">
               Friends
             </h1>
           </div>
@@ -54,15 +54,15 @@ export default async function FriendsPage() {
               No studio friends added yet
             </h2>
             <p className="text-xs text-on-surface-variant leading-relaxed max-w-xs mx-auto">
-              Tap the add-person icon on any thread in the{" "}
-              <strong>Feed</strong> to add classmates and see their weekly class
+              Tap the add-person icon on any thread in{" "}
+              <strong>Home</strong> to add classmates and see their weekly class
               schedule here.
             </p>
             <Link
               href="/"
               className="min-h-12 inline-flex items-center justify-center rounded-full bg-primary px-6 py-2.5 text-xs font-semibold text-on-primary"
             >
-              Explore Feed
+              Explore Home
             </Link>
           </section>
         ) : (
