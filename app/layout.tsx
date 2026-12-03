@@ -17,6 +17,11 @@ export const metadata: Metadata = {
   title: "Tandem — Boutique Off-Peak Class Community",
   description:
     "Take boutique fitness classes together—discover open off-peak spots, follow neighborhood studios, and connect with class buddies.",
+  icons: {
+    icon: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }],
+    shortcut: ["/favicon.svg?v=2"],
+    apple: ["/favicon.svg?v=2"],
+  },
 };
 
 export const viewport: Viewport = {
