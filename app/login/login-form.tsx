@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowRight,
   Building2,
@@ -10,6 +11,7 @@ import {
   Lock,
   Mail,
   User,
+  X,
 } from "lucide-react";
 import {
   requestMagicLinkAction,
@@ -33,7 +35,8 @@ export function LoginForm({
 }) {
   const router = useRouter();
   const [role, setRole] = useState<"member" | "studio">(initialRole);
-  const [memberContact, setMemberContact] = useState("ian@tandem.app");
+  const [hasCachedAccount, setHasCachedAccount] = useState(true);
+  const [memberContact, setMemberContact] = useState("");
   const [memberPassword, setMemberPassword] = useState("");
   const [memberError, setMemberError] = useState<string | null>(null);
   const [isMemberPending, startMemberTransition] = useTransition();
@@ -98,102 +101,135 @@ export function LoginForm({
       </div>
 
       {role === "member" ? (
-        <form onSubmit={handleMemberSignIn} className="space-y-4">
-          {/* Quick 1-Tap Demo Member Card */}
-          <button
-            type="button"
-            disabled={isMemberPending}
-            onClick={handleContinueAsIan}
-            className="w-full rounded-2xl bg-surface-bright px-4 py-3 flex items-center justify-between gap-3 text-left hover:ring-2 hover:ring-primary/30 disabled:opacity-60 transition cursor-pointer"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <MemberAvatar firstName="Ian" color="terracotta" size="sm" showStatusDot />
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-on-surface truncate">
-                  Continue as Ian
-                </p>
-                <p className="text-xs text-on-surface-variant truncate">
-                  Aarmy · New York
-                </p>
+        hasCachedAccount ? (
+          <div className="space-y-3">
+            <div className="relative rounded-2xl bg-surface-bright p-4 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                disabled={isMemberPending}
+                onClick={handleContinueAsIan}
+                className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer disabled:opacity-60"
+              >
+                <MemberAvatar firstName="Ian" color="terracotta" size="md" />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-on-surface truncate">
+                    Ian
+                  </p>
+                  <p className="text-xs text-on-surface-variant truncate">
+                    Aarmy · New York
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setHasCachedAccount(false)}
+                aria-label="Remove cached account"
+                title="Use another account"
+                className="h-8 w-8 shrink-0 rounded-full bg-surface-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface inline-flex items-center justify-center transition cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={isMemberPending}
+              onClick={handleContinueAsIan}
+              className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary shadow-xs transition hover:bg-primary-hover disabled:opacity-60 cursor-pointer"
+            >
+              {isMemberPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Signing In...</span>
+                </>
+              ) : (
+                <>
+                  <span>Continue as Ian</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleMemberSignIn} className="space-y-4">
+            {memberError && (
+              <p
+                role="alert"
+                className="rounded-2xl bg-error-container px-4 py-2.5 text-xs font-medium text-on-error-container"
+              >
+                {memberError}
+              </p>
+            )}
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="member-contact"
+                className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant"
+              >
+                Phone or Email
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant" />
+                <input
+                  id="member-contact"
+                  type="text"
+                  required
+                  value={memberContact}
+                  onChange={(e) => setMemberContact(e.target.value)}
+                  placeholder="you@example.com or (917) 555-0192"
+                  className="min-h-12 w-full rounded-2xl bg-surface-bright pl-11 pr-4 py-2.5 text-sm font-medium text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/25"
+                />
               </div>
             </div>
-            <ArrowRight className="h-4 w-4 text-primary shrink-0" />
-          </button>
 
-          <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-            <span className="h-px flex-1 bg-outline-variant" />
-            <span>or email / phone &amp; password</span>
-            <span className="h-px flex-1 bg-outline-variant" />
-          </div>
-
-          {memberError && (
-            <p
-              role="alert"
-              className="rounded-2xl bg-error-container px-4 py-2.5 text-xs font-medium text-on-error-container"
-            >
-              {memberError}
-            </p>
-          )}
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="member-contact"
-              className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant"
-            >
-              Phone or Email
-            </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant" />
-              <input
-                id="member-contact"
-                type="text"
-                required
-                value={memberContact}
-                onChange={(e) => setMemberContact(e.target.value)}
-                placeholder="you@example.com or (917) 555-0192"
-                className="min-h-12 w-full rounded-2xl bg-surface-bright pl-11 pr-4 py-2.5 text-sm font-medium text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/25"
-              />
+            <div className="space-y-1.5">
+              <label
+                htmlFor="member-password"
+                className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant" />
+                <input
+                  id="member-password"
+                  type="password"
+                  required
+                  value={memberPassword}
+                  onChange={(e) => setMemberPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="min-h-12 w-full rounded-2xl bg-surface-bright pl-11 pr-4 py-2.5 text-sm font-medium text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/25"
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="member-password"
-              className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant"
+            <button
+              type="submit"
+              disabled={isMemberPending}
+              className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary shadow-xs transition hover:bg-primary-hover disabled:opacity-60 cursor-pointer"
             >
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant" />
-              <input
-                id="member-password"
-                type="password"
-                value={memberPassword}
-                onChange={(e) => setMemberPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="min-h-12 w-full rounded-2xl bg-surface-bright pl-11 pr-4 py-2.5 text-sm font-medium text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/25"
-              />
-            </div>
-          </div>
+              {isMemberPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Signing In...</span>
+                </>
+              ) : (
+                <>
+                  <span>Sign In</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
 
-          <button
-            type="submit"
-            disabled={isMemberPending}
-            className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary shadow-xs transition hover:bg-primary-hover disabled:opacity-60 cursor-pointer"
-          >
-            {isMemberPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Signing In...</span>
-              </>
-            ) : (
-              <>
-                <span>Sign In</span>
-                <ArrowRight className="h-4 w-4" />
-              </>
-            )}
-          </button>
-        </form>
+            <Link
+              href="/signup"
+              className="min-h-12 w-full inline-flex items-center justify-center rounded-full bg-surface-bright px-6 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-container transition"
+            >
+              Create Account
+            </Link>
+          </form>
+        )
       ) : state.status === "sent" ? (
         <div className="rounded-3xl bg-primary-container/65 border border-primary/20 p-6 space-y-3">
           <div className="h-11 w-11 rounded-2xl bg-primary text-on-primary flex items-center justify-center">

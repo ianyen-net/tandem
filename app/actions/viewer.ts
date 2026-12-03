@@ -64,7 +64,7 @@ async function hashPassword(password: string): Promise<string> {
 }
 
 export async function requestVerificationCodeAction(input: {
-  firstName: string;
+  firstName?: string;
   contact: string;
   password: string;
   smsOptIn: boolean;
@@ -74,14 +74,16 @@ export async function requestVerificationCodeAction(input: {
   deliveredVia?: "resend" | "simulated";
   previewCode?: string;
 }> {
-  const firstName = input.firstName.trim();
   const contact = input.contact.trim().toLowerCase();
-  if (!firstName) return { ok: false, error: "Please enter your first name." };
   if (!contact)
     return { ok: false, error: "Please enter your email or phone number." };
   if (input.password.length < 6) {
     return { ok: false, error: "Password must be at least 6 characters." };
   }
+  const firstName =
+    input.firstName?.trim() ||
+    contact.split("@")[0]?.replace(/[^a-zA-Z]/g, "") ||
+    "Member";
 
   const code = String(Math.floor(100000 + Math.random() * 900000));
   const passwordHash = await hashPassword(input.password);

@@ -28,7 +28,7 @@ export default async function LoginPage({
     <main className="flex-1 mx-auto w-full max-w-md px-5 py-8 flex flex-col justify-between gap-8">
       <div className="space-y-6">
         <Link
-          href="/"
+          href="/signup"
           className="min-h-11 -ml-2 inline-flex items-center gap-2 rounded-full px-3 text-sm font-medium text-on-surface-variant hover:bg-surface-low hover:text-on-surface transition"
         >
           <ArrowLeft className="h-4 w-4" />

@@ -47,9 +47,12 @@ export default function SignedOutPage() {
       </div>
 
       <p className="text-center text-xs text-on-surface-variant">
-        Want to keep exploring first?{" "}
-        <Link href="/" className="font-semibold text-primary hover:underline">
-          Return to Home
+        Running a studio?{" "}
+        <Link
+          href="/login?tab=studio"
+          className="font-semibold text-primary hover:underline"
+        >
+          Studio Manager Sign In
         </Link>
       </p>
     </main>

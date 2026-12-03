@@ -27,7 +27,6 @@ export function SignUpClient({
 }) {
   const router = useRouter();
   const [stage, setStage] = useState<"form" | "verify">("form");
-  const [firstName, setFirstName] = useState("");
   const [contact, setContact] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -43,7 +42,6 @@ export function SignUpClient({
     setError(null);
     startTransition(async () => {
       const res = await requestVerificationCodeAction({
-        firstName: firstName.trim(),
         contact: contact.trim(),
         password,
         smsOptIn: false,
@@ -70,9 +68,7 @@ export function SignUpClient({
         setError(res.error ?? "Verification failed.");
         return;
       }
-      router.push(
-        `/onboarding?name=${encodeURIComponent(res.firstName ?? firstName.trim())}`
-      );
+      router.push("/onboarding");
     });
   }
 
@@ -177,25 +173,6 @@ export function SignUpClient({
               )}
 
               <form onSubmit={handleRequestVerification} className="space-y-3">
-                <div className="space-y-1">
-                  <label
-                    htmlFor="signup-name"
-                    className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant"
-                  >
-                    First Name
-                  </label>
-                  <input
-                    id="signup-name"
-                    type="text"
-                    required
-                    autoComplete="given-name"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="e.g., Ian"
-                    className="min-h-12 w-full rounded-2xl bg-surface-bright px-4 py-2.5 text-sm font-medium text-on-surface placeholder:text-on-surface-variant/55 focus:outline-none focus:ring-2 focus:ring-primary/25"
-                  />
-                </div>
-
                 <div className="space-y-1">
                   <label
                     htmlFor="signup-contact"
