@@ -380,11 +380,23 @@ export function ProfileClient({
         {/* INSTRUCTOR REVIEWS & 5-STAR RATING SECTION */}
         {isInstructor && (
           <section className="space-y-4">
-            {/* Rate this Instructor Form */}
-            <form
-              onSubmit={handleSubmitReview}
-              className="rounded-[28px] bg-surface-low p-5 space-y-4"
-            >
+            {/* Rate this Instructor Form — collapses to banner once submitted */}
+            {reviewSuccess ? (
+              <div
+                role="status"
+                className="rounded-2xl bg-green-container text-on-green-container px-4 py-3 text-xs font-semibold flex items-center gap-2.5"
+              >
+                <Check className="h-4 w-4 shrink-0" />
+                <span>
+                  Thanks! Your review is now live on {profile.firstName}&apos;s
+                  profile.
+                </span>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleSubmitReview}
+                className="rounded-[28px] bg-surface-low p-5 space-y-4"
+              >
               <div className="space-y-1">
                 <h2 className="font-display text-lg font-extrabold text-on-surface">
                   Rate {profile.firstName}
@@ -464,13 +476,6 @@ export function ProfileClient({
                 </p>
               )}
 
-              {reviewSuccess && (
-                <p className="rounded-2xl bg-green-container px-3.5 py-2 text-xs font-semibold text-on-green-container">
-                  Thanks! Your review is now live on {profile.firstName}&apos;s
-                  profile.
-                </p>
-              )}
-
               <button
                 type="submit"
                 disabled={isSubmittingReview || selectedRating < 1}
@@ -485,7 +490,8 @@ export function ProfileClient({
                   <span>Submit Review</span>
                 )}
               </button>
-            </form>
+              </form>
+            )}
 
             {/* Attendee Reviews List */}
             <div className="space-y-2.5">

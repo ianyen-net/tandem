@@ -63,6 +63,38 @@ export function PostClassSurveyPrompt({
     });
   }
 
+  if (submitted) {
+    return (
+      <div
+        role="status"
+        className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md rounded-2xl bg-green-container text-on-green-container px-4 py-3 shadow-lg flex items-center justify-between gap-3"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <p className="text-xs font-semibold leading-snug">
+            Thanks! Your review is now live on{" "}
+            <Link
+              href={`/profile/${activeSurvey.instructorSlug}`}
+              onClick={() => setVisible(false)}
+              className="underline font-bold"
+            >
+              {activeSurvey.instructorName}&apos;s profile
+            </Link>
+            .
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setVisible(false)}
+          aria-label="Dismiss banner"
+          className="h-7 w-7 shrink-0 rounded-full hover:bg-black/10 inline-flex items-center justify-center transition cursor-pointer"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div
       role="dialog"
@@ -71,43 +103,7 @@ export function PostClassSurveyPrompt({
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-4"
     >
       <div className="w-full max-w-md rounded-[32px] bg-surface-bright p-6 shadow-2xl space-y-4">
-        {submitted ? (
-          <div className="text-center space-y-4 py-2">
-            <div className="mx-auto h-12 w-12 rounded-full bg-green-container text-on-green-container inline-flex items-center justify-center">
-              <CheckCircle2 className="h-6 w-6" />
-            </div>
-            <div className="space-y-1">
-              <h2
-                id="post-class-survey-title"
-                className="font-display text-xl font-extrabold text-on-surface"
-              >
-                Thanks for the feedback!
-              </h2>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Your {rating}-star review for{" "}
-                <strong>{activeSurvey.instructorName}</strong> is now live on
-                their profile.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <Link
-                href={`/profile/${activeSurvey.instructorSlug}`}
-                onClick={() => setVisible(false)}
-                className="min-h-11 rounded-full bg-surface-low hover:bg-surface-container px-4 py-2 text-xs font-bold text-on-surface inline-flex items-center justify-center transition"
-              >
-                View Profile
-              </Link>
-              <button
-                type="button"
-                onClick={() => setVisible(false)}
-                className="min-h-11 rounded-full bg-primary hover:bg-primary-hover px-4 py-2 text-xs font-bold text-on-primary transition cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1 rounded-full bg-primary-container px-2.5 py-0.5 text-[11px] font-bold text-on-primary-container">
@@ -233,7 +229,6 @@ export function PostClassSurveyPrompt({
               </button>
             </div>
           </form>
-        )}
       </div>
     </div>
   );
