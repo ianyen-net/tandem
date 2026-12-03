@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Compass,
   LayoutDashboard,
+  LogIn,
+  LogOut,
   SlidersHorizontal,
   Sparkles,
   UserPlus,
@@ -34,8 +37,21 @@ export function MemberAccountMenu({
   studioSlug: string;
   isStudioAdmin?: boolean;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  function handleSignOut() {
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem("tandem_onboarding_profile");
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    setOpen(false);
+    router.push("/signed-out");
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -141,6 +157,26 @@ export function MemberAccountMenu({
               <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
               <span>Studio Preferences</span>
             </Link>
+
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                className="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-surface-low hover:bg-surface-container px-3 py-1.5 text-xs font-semibold text-on-surface transition"
+              >
+                <LogIn className="h-3.5 w-3.5 text-primary" />
+                <span>Sign In</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-error-container/70 hover:bg-error-container px-3 py-1.5 text-xs font-semibold text-on-error-container transition cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
