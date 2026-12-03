@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, SlidersHorizontal, Sparkles } from "lucide-react";
+import {
+  Compass,
+  LayoutDashboard,
+  SlidersHorizontal,
+  Sparkles,
+  UserPlus,
+} from "lucide-react";
 import { MemberAvatar } from "@/components/member-avatar";
 import { EXPERIENCE_LABELS, VIBE_LABELS } from "@/lib/utils/format";
 import type {
@@ -110,12 +116,30 @@ export function MemberAccountMenu({
             )}
 
             <Link
+              href="/onboarding"
+              onClick={() => setOpen(false)}
+              className="min-h-11 w-full inline-flex items-center justify-center gap-2 rounded-full bg-surface-low hover:bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface transition"
+            >
+              <Compass className="h-3.5 w-3.5 text-primary" />
+              <span>Onboarding Flow</span>
+            </Link>
+
+            <Link
+              href="/signup"
+              onClick={() => setOpen(false)}
+              className="min-h-11 w-full inline-flex items-center justify-center gap-2 rounded-full bg-surface-low hover:bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface transition"
+            >
+              <UserPlus className="h-3.5 w-3.5 text-primary" />
+              <span>Member Sign Up</span>
+            </Link>
+
+            <Link
               href={`/join/${studioSlug}`}
               onClick={() => setOpen(false)}
               className="min-h-11 w-full inline-flex items-center justify-center gap-2 rounded-full bg-surface-low hover:bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface transition"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
-              <span>Update Preferences</span>
+              <span>Studio Preferences</span>
             </Link>
           </div>
         </div>

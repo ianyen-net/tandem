@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Check, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Check, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 import {
   joinStudioBuddyListAction,
   type JoinBuddyListState,
@@ -90,6 +91,22 @@ export function JoinForm({
           <span className="rounded-full bg-tertiary-container text-on-tertiary-container px-3 py-1 font-semibold">
             {VIBE_LABELS[vibe]}
           </span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2 pt-1">
+          <Link
+            href="/"
+            className="min-h-12 flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover transition"
+          >
+            <span>Open Tandem Home</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/drops"
+            className="min-h-12 flex-1 inline-flex items-center justify-center rounded-full bg-surface-bright px-5 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-container transition"
+          >
+            Browse Open Spots
+          </Link>
         </div>
       </div>
     );

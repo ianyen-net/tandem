@@ -55,8 +55,13 @@ export default async function LoginPage({
       </div>
 
       <p className="text-center text-xs text-on-surface-variant">
-        Looking to join your studio&apos;s off-peak buddy list? Scan the QR code
-        at your studio&apos;s front desk.
+        New to Tandem as a member?{" "}
+        <Link
+          href="/signup"
+          className="font-semibold text-primary hover:underline"
+        >
+          Create a member account
+        </Link>
       </p>
     </main>
   );
