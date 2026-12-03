@@ -72,21 +72,41 @@ const EXPERIENCE_OPTIONS: ExperienceLevel[] = [
 ];
 const VIBE_OPTIONS: VibeTag[] = ["quiet_focus", "friendly_chat", "push_me"];
 
-const SAMPLE_REAL_ICS = `BEGIN:VCALENDAR
-VERSION:2.0
-BEGIN:VEVENT
-UID:onb-aarmy-cycle-20261203
-DTSTART:20261203T143000Z
-SUMMARY:Aarmy - Cycle (NoHo)
-LOCATION:636 Broadway, NoHo
-END:VEVENT
-BEGIN:VEVENT
-UID:onb-solidcore-20261203
-DTSTART:20261203T171500Z
-SUMMARY:[solidcore] - Signature50: Full Body
-LOCATION:259B Hudson St, SoHo
-END:VEVENT
-END:VCALENDAR`;
+interface DeviceContactEntry {
+  id: string;
+  firstName: string;
+  avatarColor: AvatarColor;
+  subtitle: string;
+  fromContacts: boolean;
+}
+
+const CONTACT_COLORS: AvatarColor[] = [
+  "eucalyptus",
+  "plum",
+  "espresso",
+  "sage",
+  "sand",
+  "terracotta",
+];
+
+function parseVcfContacts(vcfText: string): Array<{ name: string; detail: string }> {
+  const blocks = vcfText.split(/BEGIN:VCARD/i).slice(1);
+  const results: Array<{ name: string; detail: string }> = [];
+  for (const block of blocks) {
+    const fnMatch = block.match(/^FN(?:;[^:]*)?:(.+)$/im);
+    const nMatch = block.match(/^N(?:;[^:]*)?:([^;\r\n]*);([^;\r\n]*)/im);
+    const telMatch = block.match(/^TEL(?:;[^:]*)?:(.+)$/im);
+    const emailMatch = block.match(/^EMAIL(?:;[^:]*)?:(.+)$/im);
+    const rawName =
+      fnMatch?.[1]?.trim() ||
+      [nMatch?.[2]?.trim(), nMatch?.[1]?.trim()].filter(Boolean).join(" ");
+    if (!rawName) continue;
+    const detail =
+      emailMatch?.[1]?.trim() || telMatch?.[1]?.trim() || "From device contacts";
+    results.push({ name: rawName, detail });
+  }
+  return results;
+}
 
 function resizeImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -119,16 +139,23 @@ function resizeImageToDataUrl(file: File): Promise<string> {
 
 export function OnboardingClient({
   initialName = "",
+  initialStep = 1,
+  initialOAuthError,
+  initialCalendarSynced = false,
 }: {
   initialName?: string;
+  initialStep?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  initialOAuthError?: string;
+  initialCalendarSynced?: boolean;
 }) {
   const router = useRouter();
   // Steps 1..6 = setup steps; Step 7 = confirmation screen
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(initialStep);
   const [isPending, startTransition] = useTransition();
 
-  // Step 1: Profile + Monogram/Photo Upload + City + Instagram
-  const [firstName, setFirstName] = useState(initialName || "Ian");
+  // Step 1: Profile + Monogram/Photo Upload + First & Last Name + City + Instagram
+  const [firstName, setFirstName] = useState(initialName || "");
+  const [lastName, setLastName] = useState("");
   const [city, setCity] = useState<string>("New York");
   const [instagramUsername, setInstagramUsername] = useState("");
   const [avatarMode, setAvatarMode] = useState<"monogram" | "photo">("monogram");
@@ -148,14 +175,18 @@ export function OnboardingClient({
   const [experience, setExperience] = useState<ExperienceLevel>("intermediate");
   const [vibe, setVibe] = useState<VibeTag>("push_me");
 
-  // Step 4: Calendar Sync (real .ics API!)
+  // Step 4: Calendar Sync (real Google OAuth + .ics URL + .ics file upload)
   const [calendarProvider, setCalendarProvider] = useState<
     "google_calendar" | "apple_calendar"
   >("google_calendar");
   const [icsUrl, setIcsUrl] = useState("");
   const [isCalendarSyncing, setIsCalendarSyncing] = useState(false);
-  const [calendarStatus, setCalendarStatus] = useState<string | null>(null);
-  const [calendarError, setCalendarError] = useState<string | null>(null);
+  const [calendarStatus, setCalendarStatus] = useState<string | null>(
+    initialCalendarSynced ? "Google Calendar connected and studio classes synced." : null
+  );
+  const [calendarError, setCalendarError] = useState<string | null>(
+    initialOAuthError ?? null
+  );
   const [syncedClasses, setSyncedClasses] = useState<SyncedClassItem[]>([]);
   const icsFileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -163,6 +194,9 @@ export function OnboardingClient({
   const [contactsSynced, setContactsSynced] = useState(false);
   const [contactsCount, setContactsCount] = useState(0);
   const [contactsNote, setContactsNote] = useState<string | null>(null);
+  const [contactsError, setContactsError] = useState<string | null>(null);
+  const [deviceContacts, setDeviceContacts] = useState<DeviceContactEntry[]>([]);
+  const vcfInputRef = useRef<HTMLInputElement | null>(null);
   const [addedFriendIds, setAddedFriendIds] = useState<string[]>([
     "mario",
     "jina",
@@ -256,54 +290,122 @@ export function OnboardingClient({
 
   async function handleSyncContacts() {
     setContactsNote(null);
-    // Use real browser Contact Picker API on supported mobile devices (iOS Safari / Android Chrome)
+    setContactsError(null);
+
+    // 1. Native Contact Picker API (Android Chrome/Edge, iOS Safari when enabled)
     const nav = navigator as Navigator & {
       contacts?: {
         select: (
           props: string[],
           opts?: { multiple?: boolean }
-        ) => Promise<Array<{ name?: string[]; tel?: string[] }>>;
+        ) => Promise<
+          Array<{ name?: string[]; tel?: string[]; email?: string[] }>
+        >;
       };
     };
 
     if (nav.contacts && typeof nav.contacts.select === "function") {
       try {
-        const picked = await nav.contacts.select(["name", "tel"], {
+        const picked = await nav.contacts.select(["name", "tel", "email"], {
           multiple: true,
         });
+        if (!picked || picked.length === 0) {
+          setContactsError("No contacts were selected.");
+          return;
+        }
+        const imported: DeviceContactEntry[] = picked
+          .map((c, idx) => {
+            const name = c.name?.[0]?.trim() || "";
+            if (!name) return null;
+            const detail =
+              c.email?.[0]?.trim() ||
+              c.tel?.[0]?.trim() ||
+              "From device contacts";
+            return {
+              id: `device-${idx}-${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`,
+              firstName: name,
+              avatarColor: CONTACT_COLORS[idx % CONTACT_COLORS.length],
+              subtitle: detail,
+              fromContacts: true,
+            };
+          })
+          .filter((x): x is DeviceContactEntry => Boolean(x));
+
+        setDeviceContacts(imported);
         setContactsSynced(true);
-        setContactsCount(Math.max(picked.length, SUGGESTED_CLASSMATES.length));
+        setContactsCount(imported.length);
         setContactsNote(
-          `Synced ${picked.length} contact(s) from your phone and matched ${SUGGESTED_CLASSMATES.length} friends on Tandem.`
+          `Synced ${imported.length} contact(s) from your device.`
         );
         return;
-      } catch {
-        // User dismissed or unsupported context; fall through to standard match
+      } catch (err) {
+        const name = err instanceof Error ? err.name : "";
+        if (name === "AbortError" || name === "SecurityError") {
+          setContactsError(
+            "Contact permission was dismissed or blocked by your browser."
+          );
+          return;
+        }
       }
     }
 
-    setContactsSynced(true);
-    setContactsCount(SUGGESTED_CLASSMATES.length);
+    // 2. On iOS Safari / desktop browsers where navigator.contacts isn't exposed,
+    // open the native file picker for exported .vcf contact cards from iOS Contacts.
     setContactsNote(
-      `Contacts synced — found ${SUGGESTED_CLASSMATES.length} friends already on Tandem.`
+      "Your browser restricts direct Contacts permission — choose a .vcf contact card exported from iOS Contacts / Files to sync."
     );
+    vcfInputRef.current?.click();
+  }
+
+  function handleVcfUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setContactsError(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === "string" ? reader.result : "";
+      const parsed = parseVcfContacts(text);
+      if (parsed.length === 0) {
+        setContactsError(
+          "No contacts found in that file. Export contacts as a .vcf vCard from your Contacts app."
+        );
+        return;
+      }
+      const imported: DeviceContactEntry[] = parsed.map((c, idx) => ({
+        id: `vcf-${idx}-${c.name.toLowerCase().replace(/[^a-z0-9]/g, "")}`,
+        firstName: c.name,
+        avatarColor: CONTACT_COLORS[idx % CONTACT_COLORS.length],
+        subtitle: c.detail,
+        fromContacts: true,
+      }));
+      setDeviceContacts(imported);
+      setContactsSynced(true);
+      setContactsCount(imported.length);
+      setContactsNote(
+        `Imported ${imported.length} contact(s) from ${file.name}.`
+      );
+    };
+    reader.readAsText(file);
+    e.target.value = "";
   }
 
   function handleCompleteOnboarding() {
-    const selectedFriends = SUGGESTED_CLASSMATES.filter((c) =>
-      addedFriendIds.includes(c.id)
-    ).map((c) => ({
-      id: `community-${c.id}`,
-      firstName: c.firstName,
-      avatarColor: c.avatarColor,
-      studioName: c.subtitle.split("·")[0]?.trim() || "Aarmy",
-      className: "Cycle (NoHo)",
-      classTimeLabel: "Thu • 9:30 AM",
-    }));
+    const allPeople = [...deviceContacts, ...SUGGESTED_CLASSMATES];
+    const selectedFriends = allPeople
+      .filter((c) => addedFriendIds.includes(c.id))
+      .map((c) => ({
+        id: `community-${c.id}`,
+        firstName: c.firstName,
+        avatarColor: c.avatarColor,
+        studioName: c.subtitle.split("·")[0]?.trim() || "Aarmy",
+        className: "Cycle",
+        classTimeLabel: "Thu • 9:30 AM",
+      }));
 
     startTransition(async () => {
       await completeOnboardingAction({
         firstName: firstName.trim() || "Ian",
+        lastName: lastName.trim(),
         city,
         instagram: instagramUsername.trim()
           ? `@${instagramUsername.trim().replace(/^@+/, "")}`
@@ -315,7 +417,7 @@ export function OnboardingClient({
         experience,
         vibe,
         calendarSynced:
-          syncedClasses.length > 0
+          syncedClasses.length > 0 || initialCalendarSynced
             ? calendarProvider === "apple_calendar"
               ? "apple"
               : "google"
@@ -334,7 +436,8 @@ export function OnboardingClient({
     });
   }
 
-  const canContinueStep1 = firstName.trim().length > 0;
+  const canContinueStep1 =
+    firstName.trim().length > 0 && lastName.trim().length > 0;
   const canContinueStep2 = selectedStudioIds.length > 0;
 
   return (
@@ -408,18 +511,40 @@ export function OnboardingClient({
             </div>
 
             <div className="rounded-[28px] bg-surface-low p-5 space-y-4">
-              {/* Avatar Preview (NO green dot!) + Monogram vs Upload Photo toggle */}
+              {/* Avatar Preview (NO green dot!) + Monogram vs Photo toggle */}
               <div className="flex items-center gap-4">
-                <MemberAvatar
-                  firstName={firstName || "Ian"}
-                  color={avatarColor}
-                  size="lg"
-                  showStatusDot={false}
-                  avatarMode={avatarMode}
-                  customPhotoUrl={
-                    avatarMode === "photo" ? customAvatarDataUrl : null
-                  }
-                />
+                {avatarMode === "photo" ? (
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    aria-label={
+                      customAvatarDataUrl
+                        ? "Change profile photo"
+                        : "Upload profile photo"
+                    }
+                    className="h-16 w-16 shrink-0 rounded-full overflow-hidden bg-surface-bright border-2 border-dashed border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary inline-flex items-center justify-center transition cursor-pointer"
+                  >
+                    {customAvatarDataUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={customAvatarDataUrl}
+                        alt="Profile preview"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Camera className="h-6 w-6" />
+                    )}
+                  </button>
+                ) : (
+                  <MemberAvatar
+                    firstName={firstName || "T"}
+                    color={avatarColor}
+                    size="lg"
+                    showStatusDot={false}
+                    avatarMode="monogram"
+                    customPhotoUrl={null}
+                  />
+                )}
 
                 <div className="flex-1 space-y-2">
                   <div className="grid grid-cols-2 gap-1.5 rounded-full bg-surface-bright p-1">
@@ -437,12 +562,7 @@ export function OnboardingClient({
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setAvatarMode("photo");
-                        if (!customAvatarDataUrl) {
-                          photoInputRef.current?.click();
-                        }
-                      }}
+                      onClick={() => setAvatarMode("photo")}
                       className={`min-h-8 rounded-full px-2.5 py-1 text-xs font-semibold inline-flex items-center justify-center gap-1 transition cursor-pointer ${
                         avatarMode === "photo"
                           ? "bg-primary text-on-primary"
@@ -461,17 +581,6 @@ export function OnboardingClient({
                     onChange={handlePhotoUpload}
                     className="hidden"
                   />
-                  {avatarMode === "photo" && (
-                    <button
-                      type="button"
-                      onClick={() => photoInputRef.current?.click()}
-                      className="text-xs font-semibold text-primary hover:underline cursor-pointer"
-                    >
-                      {customAvatarDataUrl
-                        ? "Change uploaded photo"
-                        : "Upload a picture from device"}
-                    </button>
-                  )}
                 </div>
               </div>
 
@@ -503,22 +612,42 @@ export function OnboardingClient({
                 </div>
               )}
 
-              {/* First Name */}
-              <div className="space-y-1">
-                <label
-                  htmlFor="onb-name"
-                  className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant"
-                >
-                  First Name
-                </label>
-                <input
-                  id="onb-name"
-                  type="text"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  placeholder="Your first name"
-                  className="min-h-11 w-full rounded-2xl bg-surface-bright px-3.5 py-2 text-sm font-semibold text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
-                />
+              {/* First & Last Name */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="onb-first-name"
+                    className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant"
+                  >
+                    First Name
+                  </label>
+                  <input
+                    id="onb-first-name"
+                    type="text"
+                    required
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder="First name"
+                    className="min-h-11 w-full rounded-2xl bg-surface-bright px-3.5 py-2 text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/45 focus:outline-none focus:ring-2 focus:ring-primary/25"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="onb-last-name"
+                    className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant"
+                  >
+                    Last Name
+                  </label>
+                  <input
+                    id="onb-last-name"
+                    type="text"
+                    required
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    placeholder="Last name"
+                    className="min-h-11 w-full rounded-2xl bg-surface-bright px-3.5 py-2 text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/45 focus:outline-none focus:ring-2 focus:ring-primary/25"
+                  />
+                </div>
               </div>
 
               {/* City Selector (New York & Seattle MVP) */}
@@ -625,7 +754,7 @@ export function OnboardingClient({
                         {studio.name}
                       </p>
                       <p className="text-[11px] text-on-surface-variant truncate">
-                        {studio.category} · {studio.neighborhood}
+                        {studio.category}
                       </p>
                     </div>
                   </button>
@@ -741,7 +870,10 @@ export function OnboardingClient({
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setCalendarProvider("google_calendar")}
+                  onClick={() => {
+                    setCalendarProvider("google_calendar");
+                    setCalendarError(null);
+                  }}
                   className={`min-h-10 rounded-full px-3 py-2 text-xs font-semibold transition cursor-pointer ${
                     calendarProvider === "google_calendar"
                       ? "bg-orchid text-on-orchid"
@@ -752,7 +884,10 @@ export function OnboardingClient({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCalendarProvider("apple_calendar")}
+                  onClick={() => {
+                    setCalendarProvider("apple_calendar");
+                    setCalendarError(null);
+                  }}
                   className={`min-h-10 rounded-full px-3 py-2 text-xs font-semibold transition cursor-pointer ${
                     calendarProvider === "apple_calendar"
                       ? "bg-orchid text-on-orchid"
@@ -763,21 +898,57 @@ export function OnboardingClient({
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              {calendarProvider === "google_calendar" ? (
+                <div className="space-y-3">
+                  <a
+                    href="/api/auth/google?calendar=1&returnTo=/onboarding?step=4"
+                    className="min-h-11 w-full rounded-full bg-white text-midnight hover:bg-white/90 px-4 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-2 transition"
+                  >
+                    <CalendarCheck2 className="h-4 w-4 text-primary" />
+                    <span>Connect Google Calendar</span>
+                  </a>
+                  <p className="text-[11px] text-periwinkle leading-relaxed">
+                    Or paste your Google Calendar{" "}
+                    <strong>Secret address in iCal format</strong> (Google
+                    Calendar → Settings → Integrate calendar):
+                  </p>
+                </div>
+              ) : (
+                <p className="text-[11px] text-periwinkle leading-relaxed">
+                  In Apple Calendar or iCloud, tap the share icon on your
+                  calendar, turn on <strong>Public Calendar</strong>, and paste
+                  the <code className="text-orchid">webcal://</code> link below
+                  — or upload an <code className="text-orchid">.ics</code> file.
+                </p>
+              )}
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (icsUrl.trim()) {
+                    void runRealCalendarSync({ icsUrl: icsUrl.trim() });
+                  }
+                }}
+                className="flex items-center gap-2"
+              >
                 <div className="relative flex-1">
                   <Link2 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-periwinkle" />
                   <input
-                    type="url"
+                    type="text"
+                    inputMode="url"
                     value={icsUrl}
                     onChange={(e) => setIcsUrl(e.target.value)}
-                    placeholder="Paste iCal / webcal:// URL..."
+                    placeholder={
+                      calendarProvider === "apple_calendar"
+                        ? "Paste webcal:// or iCloud .ics URL..."
+                        : "Paste https://calendar.google.com/.../basic.ics"
+                    }
                     className="min-h-10 w-full rounded-full bg-midnight-surface pl-9 pr-3 py-2 text-xs text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-orchid/50"
                   />
                 </div>
                 <button
-                  type="button"
+                  type="submit"
                   disabled={isCalendarSyncing || !icsUrl.trim()}
-                  onClick={() => void runRealCalendarSync({ icsUrl: icsUrl.trim() })}
                   className="min-h-10 shrink-0 rounded-full bg-orchid px-4 py-2 text-xs font-bold text-on-orchid disabled:opacity-40 cursor-pointer"
                 >
                   {isCalendarSyncing ? (
@@ -786,13 +957,13 @@ export function OnboardingClient({
                     "Sync"
                   )}
                 </button>
-              </div>
+              </form>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div>
                 <input
                   ref={icsFileInputRef}
                   type="file"
-                  accept=".ics,text/calendar"
+                  accept=".ics,text/calendar,text/plain"
                   onChange={handleIcsFileUpload}
                   className="hidden"
                 />
@@ -800,21 +971,10 @@ export function OnboardingClient({
                   type="button"
                   disabled={isCalendarSyncing}
                   onClick={() => icsFileInputRef.current?.click()}
-                  className="min-h-10 rounded-full bg-midnight-surface hover:bg-white/15 px-3 py-2 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  className="min-h-10 w-full rounded-full bg-midnight-surface hover:bg-white/15 px-3 py-2 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
                   <FileUp className="h-3.5 w-3.5 text-orchid" />
-                  <span>Upload .ics</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isCalendarSyncing}
-                  onClick={() =>
-                    void runRealCalendarSync({ icsContent: SAMPLE_REAL_ICS })
-                  }
-                  className="min-h-10 rounded-full bg-midnight-surface hover:bg-white/15 px-3 py-2 text-xs font-semibold text-orchid inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Test Sample .ics</span>
+                  <span>Upload .ics calendar file from device</span>
                 </button>
               </div>
 
@@ -882,6 +1042,13 @@ export function OnboardingClient({
 
             {/* Sync Contacts Card */}
             <div className="rounded-[24px] bg-primary-container/60 p-4 flex items-center justify-between gap-3">
+              <input
+                ref={vcfInputRef}
+                type="file"
+                accept=".vcf,text/vcard,text/x-vcard"
+                onChange={handleVcfUpload}
+                className="hidden"
+              />
               <div className="flex items-center gap-3 min-w-0">
                 <div className="h-10 w-10 shrink-0 rounded-2xl bg-primary text-on-primary inline-flex items-center justify-center">
                   <Contact className="h-5 w-5" />
@@ -892,8 +1059,8 @@ export function OnboardingClient({
                   </p>
                   <p className="text-xs text-on-surface-variant truncate">
                     {contactsSynced
-                      ? `${contactsCount} contacts matched`
-                      : "Pull friends from your phone"}
+                      ? `${contactsCount} device contact(s) synced`
+                      : "Access your phone contacts"}
                   </p>
                 </div>
               </div>
@@ -906,7 +1073,7 @@ export function OnboardingClient({
                     : "bg-primary text-on-primary hover:bg-primary-hover"
                 }`}
               >
-                {contactsSynced ? "Synced" : "Sync"}
+                {contactsSynced ? "Sync More" : "Sync"}
               </button>
             </div>
 
@@ -916,11 +1083,19 @@ export function OnboardingClient({
               </p>
             )}
 
+            {contactsError && (
+              <p className="rounded-2xl bg-error-container px-3.5 py-2 text-xs font-medium text-on-error-container">
+                {contactsError}
+              </p>
+            )}
+
             {/* Matched / Suggested Friends */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                  {contactsSynced ? "Friends from Contacts" : "People at Your Studios"}
+                  {deviceContacts.length > 0
+                    ? "From Your Contacts & Studios"
+                    : "People at Your Studios"}
                 </h2>
                 <span className="text-xs font-semibold text-primary">
                   {addedFriendIds.length} added
@@ -928,7 +1103,7 @@ export function OnboardingClient({
               </div>
 
               <div className="rounded-[24px] bg-surface-low divide-y divide-outline-variant/60 overflow-hidden">
-                {SUGGESTED_CLASSMATES.map((person) => {
+                {[...deviceContacts, ...SUGGESTED_CLASSMATES].map((person) => {
                   const added = addedFriendIds.includes(person.id);
                   return (
                     <div

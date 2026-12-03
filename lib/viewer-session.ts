@@ -27,6 +27,7 @@ export interface NotificationSettings {
 }
 
 export interface StoredUserPreferences {
+  lastName?: string;
   city: string;
   instagram: string;
   avatarMode: "photo" | "monogram";
@@ -40,6 +41,7 @@ export interface StoredUserPreferences {
 }
 
 const DEFAULT_PREFS: StoredUserPreferences = {
+  lastName: "",
   city: "New York",
   instagram: "@ian.tandem",
   avatarMode: "photo",

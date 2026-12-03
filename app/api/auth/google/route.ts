@@ -21,10 +21,13 @@ export async function GET(req: NextRequest) {
   const returnTo = req.nextUrl.searchParams.get("returnTo") || (wantCalendar ? "/" : "/onboarding");
 
   if (!clientId) {
-    const fallbackUrl = new URL(wantCalendar ? "/settings" : "/signup", req.nextUrl.origin);
+    const fallbackPath =
+      req.nextUrl.searchParams.get("returnTo") ||
+      (wantCalendar ? "/settings" : "/signup");
+    const fallbackUrl = new URL(fallbackPath, req.nextUrl.origin);
     fallbackUrl.searchParams.set(
       "oauth_error",
-      "GOOGLE_CLIENT_ID is not configured on Cloudflare Workers yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET via `cf workers secrets`."
+      "Google Calendar OAuth isn't connected yet — paste your Google Calendar Secret iCal URL or upload an .ics file below to sync immediately."
     );
     return NextResponse.redirect(fallbackUrl);
   }

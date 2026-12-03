@@ -293,6 +293,7 @@ export async function deleteAccountAction() {
 
 export async function completeOnboardingAction(input: {
   firstName: string;
+  lastName?: string;
   city: string;
   instagram: string;
   avatarColor: AvatarColor;
@@ -325,6 +326,7 @@ export async function completeOnboardingAction(input: {
   });
 
   await saveViewerPreferences(updated.id, {
+    lastName: input.lastName?.trim() || "",
     city: input.city,
     instagram: input.instagram,
     avatarMode: input.avatarMode,
