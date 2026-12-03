@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
+import { loadPersistedState, savePersistedState } from "@/lib/cloudflare-db";
 import type {
   AvatarColor,
   BuddyMessageRow,
@@ -573,6 +574,9 @@ function withLock<T>(fn: () => T | Promise<T>): Promise<T> {
 }
 
 export function readDemoDb(): LocalDemoDatabase {
+  if (memoryDbFallback) {
+    return memoryDbFallback;
+  }
   try {
     if (!fs.existsSync(DB_FILE_PATH)) {
       const initial = memoryDbFallback ?? createInitialSeedData();
@@ -613,6 +617,38 @@ export function readDemoDb(): LocalDemoDatabase {
   }
 }
 
+export async function hydrateDemoDb(): Promise<LocalDemoDatabase> {
+  const remote = await loadPersistedState<Partial<LocalDemoDatabase>>("main_db");
+  if (remote && (remote.members?.length || remote.drops?.length)) {
+    const hydrated: LocalDemoDatabase = {
+      users: remote.users ?? [],
+      studios: remote.studios ?? [],
+      members: (remote.members ?? []).map((m) => ({
+        ...m,
+        avatar_color: m.avatar_color ?? "eucalyptus",
+      })),
+      drops: remote.drops ?? [],
+      claims: remote.claims ?? [],
+      drop_interests: remote.drop_interests ?? [],
+      class_connections: remote.class_connections ?? [],
+      buddy_messages: remote.buddy_messages ?? [],
+      feed_reactions: remote.feed_reactions ?? [],
+      feed_comments: remote.feed_comments ?? [],
+      friendships: remote.friendships ?? [],
+      sms_logs: remote.sms_logs ?? [],
+    };
+    memoryDbFallback = hydrated;
+    return hydrated;
+  }
+  const seeded = readDemoDb();
+  return seeded;
+}
+
+export async function persistDemoDb(db: LocalDemoDatabase): Promise<void> {
+  writeDemoDb(db);
+  await savePersistedState("main_db", db);
+}
+
 export function writeDemoDb(db: LocalDemoDatabase): void {
   memoryDbFallback = db;
   try {
@@ -626,9 +662,10 @@ export async function mutateDemoDb<T>(
   mutator: (db: LocalDemoDatabase) => T | Promise<T>
 ): Promise<T> {
   return withLock(async () => {
+    await hydrateDemoDb();
     const db = readDemoDb();
     const result = await mutator(db);
-    writeDemoDb(db);
+    await persistDemoDb(db);
     return result;
   });
 }

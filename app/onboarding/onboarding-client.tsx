@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -8,10 +8,12 @@ import {
   ArrowRight,
   CalendarCheck2,
   Check,
+  Loader2,
   MapPin,
   Sparkles,
   UserPlus,
 } from "lucide-react";
+import { completeOnboardingAction } from "@/app/actions/viewer";
 import { TandemMark } from "@/components/tandem-logo";
 import { StudioLogo } from "@/components/studio-logo";
 import {
@@ -106,6 +108,7 @@ export function OnboardingClient({
 }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [isPending, startTransition] = useTransition();
 
   // Step 1: Profile
   const [firstName, setFirstName] = useState(initialName || "Ian");
@@ -146,28 +149,31 @@ export function OnboardingClient({
   }
 
   function handleFinish() {
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(
-          "tandem_onboarding_profile",
-          JSON.stringify({
-            firstName: firstName.trim() || "Ian",
-            city,
-            instagram: instagram.trim(),
-            avatarColor,
-            selectedStudioIds,
-            experience,
-            vibe,
-            calendarSynced,
-            addedFriendIds,
-            completedAt: new Date().toISOString(),
-          })
-        );
-      } catch {
-        // Ignore storage errors in private browsing
-      }
-    }
-    router.push("/");
+    const selectedFriends = SUGGESTED_CLASSMATES.filter((c) =>
+      addedFriendIds.includes(c.id)
+    ).map((c) => ({
+      id: `community-${c.id}`,
+      firstName: c.firstName,
+      avatarColor: c.avatarColor,
+      studioName: c.subtitle.split("·")[0]?.trim() || "Aarmy",
+      className: "Cycle (NoHo)",
+      classTimeLabel: "Thu • 9:30 AM",
+    }));
+
+    startTransition(async () => {
+      await completeOnboardingAction({
+        firstName: firstName.trim() || "Ian",
+        city,
+        instagram: instagram.trim(),
+        avatarColor,
+        selectedStudioIds,
+        experience,
+        vibe,
+        calendarSynced,
+        addedFriends: selectedFriends,
+      });
+      router.push("/");
+    });
   }
 
   const canContinueStep1 = firstName.trim().length > 0;
@@ -631,11 +637,21 @@ export function OnboardingClient({
         ) : (
           <button
             type="button"
+            disabled={isPending}
             onClick={handleFinish}
-            className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover transition cursor-pointer"
+            className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60 transition cursor-pointer"
           >
-            <span>Enter Tandem</span>
-            <ArrowRight className="h-4 w-4" />
+            {isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Saving Profile...</span>
+              </>
+            ) : (
+              <>
+                <span>Enter Tandem</span>
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
           </button>
         )}
       </div>

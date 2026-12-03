@@ -31,6 +31,11 @@ import {
   toggleFeedReactionAction,
   toggleFriendAction,
 } from "@/app/actions/social";
+import {
+  createCommunityThreadAction,
+  saveFollowedStudiosAction,
+  saveSyncedClassesAction,
+} from "@/app/actions/viewer";
 import { EXPERIENCE_LABELS, VIBE_LABELS } from "@/lib/utils/format";
 import type {
   AvatarColor,
@@ -531,6 +536,9 @@ export function CommunityFeedClient({
   pairedBuddyMessages,
   initialFriendIds,
   signedUpClassNames,
+  initialFollowedStudioIds,
+  initialSyncedClasses,
+  initialCity,
 }: {
   studios: MapStudio[];
   initialThreads: CommunityThread[];
@@ -546,24 +554,33 @@ export function CommunityFeedClient({
   pairedBuddyMessages: BuddyMessageView[];
   initialFriendIds: string[];
   signedUpClassNames: string[];
+  initialFollowedStudioIds?: string[];
+  initialSyncedClasses?: SyncedClassItem[];
+  initialCity?: string;
 }) {
   const [threads, setThreads] = useState<CommunityThread[]>(initialThreads);
   const [feedSubTab, setFeedSubTab] = useState<
     "all" | "my_classes" | "following"
   >("all");
-  const [followedStudioIds, setFollowedStudioIds] = useState<string[]>([
-    "studio-aarmy",
-    "studio-solidcore",
-  ]);
+  const [followedStudioIds, setFollowedStudioIds] = useState<string[]>(
+    initialFollowedStudioIds ?? ["studio-aarmy", "studio-solidcore"]
+  );
   const [locationOpen, setLocationOpen] = useState(false);
-  const [selectedLocation, setSelectedLocation] = useState(CITY_OPTIONS[0]);
+  const [selectedLocation, setSelectedLocation] = useState(
+    () =>
+      CITY_OPTIONS.find(
+        (c) => c.label.toLowerCase() === (initialCity ?? "").toLowerCase()
+      ) ?? CITY_OPTIONS[0]
+  );
   const [composerOpen, setComposerOpen] = useState(false);
   const [friendIds, setFriendIds] = useState<string[]>(initialFriendIds);
   const [selectedProfile, setSelectedProfile] = useState<PersonProfile | null>(
     null
   );
   const [syncSheetOpen, setSyncSheetOpen] = useState(false);
-  const [syncedClasses, setSyncedClasses] = useState<SyncedClassItem[]>([]);
+  const [syncedClasses, setSyncedClasses] = useState<SyncedClassItem[]>(
+    initialSyncedClasses ?? []
+  );
 
   function handleConnectionChange(memberId: string, connected: boolean) {
     setFriendIds((prev) =>
@@ -576,11 +593,16 @@ export function CommunityFeedClient({
   }
 
   function toggleFollowStudio(studioId: string) {
-    setFollowedStudioIds((prev) =>
-      prev.includes(studioId)
-        ? prev.filter((id) => id !== studioId)
-        : [...prev, studioId]
-    );
+    const next = followedStudioIds.includes(studioId)
+      ? followedStudioIds.filter((id) => id !== studioId)
+      : [...followedStudioIds, studioId];
+    setFollowedStudioIds(next);
+    void saveFollowedStudiosAction(next);
+  }
+
+  function handleUpdateSyncedClasses(next: SyncedClassItem[]) {
+    setSyncedClasses(next);
+    void saveSyncedClassesAction(next);
   }
 
   const [postAsInstructor, setPostAsInstructor] = useState(false);
@@ -672,6 +694,7 @@ export function CommunityFeedClient({
     setPostClassName("");
     setPostBody("");
     setComposerOpen(false);
+    void createCommunityThreadAction(newThread);
   }
 
   return (
@@ -1065,7 +1088,7 @@ export function CommunityFeedClient({
         onClose={() => setSyncSheetOpen(false)}
         viewerFirstName={viewer.first_name}
         syncedClasses={syncedClasses}
-        onUpdateSyncedClasses={setSyncedClasses}
+        onUpdateSyncedClasses={handleUpdateSyncedClasses}
       />
     </div>
   );

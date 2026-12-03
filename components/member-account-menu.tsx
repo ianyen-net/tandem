@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Compass,
   LayoutDashboard,
@@ -12,6 +11,7 @@ import {
   Sparkles,
   UserPlus,
 } from "lucide-react";
+import { signOutMemberAction } from "@/app/actions/viewer";
 import { MemberAvatar } from "@/components/member-avatar";
 import { EXPERIENCE_LABELS, VIBE_LABELS } from "@/lib/utils/format";
 import type {
@@ -37,20 +37,15 @@ export function MemberAccountMenu({
   studioSlug: string;
   isStudioAdmin?: boolean;
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   function handleSignOut() {
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.removeItem("tandem_onboarding_profile");
-      } catch {
-        // Ignore storage errors
-      }
-    }
     setOpen(false);
-    router.push("/signed-out");
+    startTransition(async () => {
+      await signOutMemberAction();
+    });
   }
 
   useEffect(() => {
@@ -170,8 +165,9 @@ export function MemberAccountMenu({
 
               <button
                 type="button"
+                disabled={isPending}
                 onClick={handleSignOut}
-                className="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-error-container/70 hover:bg-error-container px-3 py-1.5 text-xs font-semibold text-on-error-container transition cursor-pointer"
+                className="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-error-container/70 hover:bg-error-container disabled:opacity-60 px-3 py-1.5 text-xs font-semibold text-on-error-container transition cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Sign Out</span>

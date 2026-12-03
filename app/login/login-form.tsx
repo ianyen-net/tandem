@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   requestMagicLinkAction,
   type MagicLinkActionState,
 } from "@/app/actions/auth";
+import { signInMemberAction } from "@/app/actions/viewer";
 import { MemberAvatar } from "@/components/member-avatar";
 
 const initialState: MagicLinkActionState = { status: "idle" };
@@ -32,6 +33,7 @@ export function LoginForm({
   const router = useRouter();
   const [role, setRole] = useState<"member" | "studio">(initialRole);
   const [memberContact, setMemberContact] = useState("ian@tandem.app");
+  const [isMemberPending, startMemberTransition] = useTransition();
   const [state, formAction, isPending] = useActionState(
     requestMagicLinkAction,
     initialState
@@ -39,7 +41,17 @@ export function LoginForm({
 
   function handleMemberSignIn(e: React.FormEvent) {
     e.preventDefault();
-    router.push("/");
+    startMemberTransition(async () => {
+      await signInMemberAction({ contact: memberContact.trim() });
+      router.push("/");
+    });
+  }
+
+  function handleContinueAsIan() {
+    startMemberTransition(async () => {
+      await signInMemberAction({ useDemoIan: true });
+      router.push("/");
+    });
   }
 
   return (
@@ -78,8 +90,9 @@ export function LoginForm({
           {/* Quick 1-Tap Demo Member Card */}
           <button
             type="button"
-            onClick={() => router.push("/")}
-            className="w-full rounded-2xl bg-surface-bright px-4 py-3 flex items-center justify-between gap-3 text-left hover:ring-2 hover:ring-primary/30 transition cursor-pointer"
+            disabled={isMemberPending}
+            onClick={handleContinueAsIan}
+            className="w-full rounded-2xl bg-surface-bright px-4 py-3 flex items-center justify-between gap-3 text-left hover:ring-2 hover:ring-primary/30 disabled:opacity-60 transition cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
               <MemberAvatar firstName="Ian" color="terracotta" size="sm" showStatusDot />

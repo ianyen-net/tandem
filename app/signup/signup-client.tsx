@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Check, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { signUpMemberAction } from "@/app/actions/viewer";
 import { TandemMark } from "@/components/tandem-logo";
 import { MemberAvatar } from "@/components/member-avatar";
 import { StudioLogo } from "@/components/studio-logo";
@@ -13,11 +14,19 @@ export function SignUpClient() {
   const [firstName, setFirstName] = useState("");
   const [contact, setContact] = useState("");
   const [smsOptIn, setSmsOptIn] = useState(true);
+  const [isPending, startTransition] = useTransition();
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const trimmedName = firstName.trim() || "Ian";
-    router.push(`/onboarding?name=${encodeURIComponent(trimmedName)}`);
+    startTransition(async () => {
+      await signUpMemberAction({
+        firstName: trimmedName,
+        contact: contact.trim(),
+        smsOptIn,
+      });
+      router.push(`/onboarding?name=${encodeURIComponent(trimmedName)}`);
+    });
   }
 
   return (
@@ -151,10 +160,20 @@ export function SignUpClient() {
 
           <button
             type="submit"
-            className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover transition cursor-pointer"
+            disabled={isPending}
+            className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60 transition cursor-pointer"
           >
-            <span>Continue to Onboarding</span>
-            <ArrowRight className="h-4 w-4" />
+            {isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Creating Account...</span>
+              </>
+            ) : (
+              <>
+                <span>Continue to Onboarding</span>
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
           </button>
         </form>
       </div>

@@ -1,6 +1,11 @@
 import { ShieldCheck } from "lucide-react";
 import { getDropPageData, getFriendsForMember } from "@/lib/data";
-import { DEMO_ACTIVE_MEMBER_ID, DEMO_DROP_ID } from "@/lib/demo-store";
+import { DEMO_DROP_ID } from "@/lib/demo-store";
+import {
+  getActiveViewerMember,
+  getPersistedCustomThreads,
+  getViewerPreferences,
+} from "@/lib/viewer-session";
 import {
   createSeedCommunityThreads,
   MAP_STUDIOS,
@@ -13,18 +18,13 @@ import { FloatingBottomNav } from "@/components/floating-bottom-nav";
 import { TandemMark } from "@/components/tandem-logo";
 
 export default async function ConnectHomePage() {
-  const [dropData, friends] = await Promise.all([
-    getDropPageData(DEMO_DROP_ID, DEMO_ACTIVE_MEMBER_ID),
-    getFriendsForMember(DEMO_ACTIVE_MEMBER_ID),
+  const viewer = await getActiveViewerMember();
+  const [dropData, friends, prefs, customThreads] = await Promise.all([
+    getDropPageData(DEMO_DROP_ID, viewer.id),
+    getFriendsForMember(viewer.id),
+    getViewerPreferences(viewer.id),
+    getPersistedCustomThreads(),
   ]);
-
-  const viewer = dropData?.member ?? {
-    id: DEMO_ACTIVE_MEMBER_ID,
-    first_name: "Ian",
-    experience_level: "intermediate" as const,
-    vibe_tag: "push_me" as const,
-    avatar_color: "terracotta" as const,
-  };
 
   const aarmyThreads: CommunityThread[] = (dropData?.feedMembers ?? []).map(
     (m) => ({
@@ -66,6 +66,7 @@ export default async function ConnectHomePage() {
   );
 
   const initialThreads = [
+    ...customThreads,
     ...instructorThreads,
     ...aarmyThreads,
     ...otherStudioThreads,
@@ -115,6 +116,9 @@ export default async function ConnectHomePage() {
           pairedBuddyMessages={dropData?.pairedBuddyMessages ?? []}
           initialFriendIds={friends.map((f) => f.friend_id)}
           signedUpClassNames={signedUpClassNames}
+          initialFollowedStudioIds={prefs.followedStudioIds}
+          initialSyncedClasses={prefs.syncedClasses}
+          initialCity={prefs.city}
         />
       </div>
 

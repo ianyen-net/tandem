@@ -1,24 +1,16 @@
 import { ShieldCheck } from "lucide-react";
-import { getAllActiveDropsForExplore, getDropPageData } from "@/lib/data";
-import { DEMO_ACTIVE_MEMBER_ID, DEMO_DROP_ID } from "@/lib/demo-store";
+import { getAllActiveDropsForExplore } from "@/lib/data";
+import { getActiveViewerMember } from "@/lib/viewer-session";
 import { MemberAccountMenu } from "@/components/member-account-menu";
 import { FloatingBottomNav } from "@/components/floating-bottom-nav";
 import { TandemMark } from "@/components/tandem-logo";
 import { DropsExploreClient } from "./drops-explore-client";
 
 export default async function SignUpExplorePage() {
-  const [items, aarmyDropData] = await Promise.all([
+  const [viewer, items] = await Promise.all([
+    getActiveViewerMember(),
     getAllActiveDropsForExplore(),
-    getDropPageData(DEMO_DROP_ID, DEMO_ACTIVE_MEMBER_ID),
   ]);
-
-  const viewer = aarmyDropData?.member ?? {
-    id: DEMO_ACTIVE_MEMBER_ID,
-    first_name: "Ian",
-    experience_level: "intermediate" as const,
-    vibe_tag: "push_me" as const,
-    avatar_color: "terracotta" as const,
-  };
 
   return (
     <main className="flex-1 mx-auto w-full max-w-md sm:max-w-lg px-5 pt-5 pb-28 sm:pt-8 flex flex-col justify-between gap-6">

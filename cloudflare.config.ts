@@ -19,6 +19,10 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      DB: bindings.d1({
+        id: "e204ebd5-2850-4731-8a31-b8822691e96c",
+        name: "tandem-db",
+      }),
     },
   }),
 });
