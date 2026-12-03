@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
+  Settings,
   SlidersHorizontal,
   Sparkles,
   UserPlus,
@@ -125,6 +126,15 @@ export function MemberAccountMenu({
                 <span>Studio Manager Dashboard</span>
               </Link>
             )}
+
+            <Link
+              href="/settings"
+              onClick={() => setOpen(false)}
+              className="min-h-11 w-full inline-flex items-center justify-center gap-2 rounded-full bg-surface-low hover:bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface transition"
+            >
+              <Settings className="h-3.5 w-3.5 text-primary" />
+              <span>Settings</span>
+            </Link>
 
             <Link
               href="/onboarding"

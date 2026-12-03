@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   CalendarCheck2,
   Check,
   Copy,
+  FileUp,
+  Link2,
   Mail,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import { StudioLogo } from "@/components/studio-logo";
@@ -21,40 +25,31 @@ export interface SyncedClassItem {
   source: "google_calendar" | "apple_calendar" | "email_forward";
 }
 
-const DETECTED_CALENDAR_CLASSES: SyncedClassItem[] = [
-  {
-    id: "sync-aarmy-cycle",
-    studioName: "Aarmy",
-    neighborhood: "NoHo",
-    className: "Cycle (NoHo)",
-    timeLabel: "Thu • 9:30 AM",
-    source: "google_calendar",
-  },
-  {
-    id: "sync-solidcore-sig50",
-    studioName: "[solidcore]",
-    neighborhood: "SoHo",
-    className: "Signature50: Full Body",
-    timeLabel: "Thu • 12:15 PM",
-    source: "google_calendar",
-  },
-  {
-    id: "sync-barrys-abs",
-    studioName: "Barry's",
-    neighborhood: "NoHo",
-    className: "RUN x LIFT: Abs & Ass (50 min)",
-    timeLabel: "Thu • 12:20 PM",
-    source: "google_calendar",
-  },
-  {
-    id: "sync-forma-power",
-    studioName: "Forma Pilates",
-    neighborhood: "SoHo",
-    className: "Power Reformer Session SoHo",
-    timeLabel: "Fri • 11:30 AM",
-    source: "google_calendar",
-  },
-];
+const SAMPLE_REAL_ICS = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Tandem//Studio Booking Export//EN
+BEGIN:VEVENT
+UID:aarmy-noho-cycle-20261203
+DTSTART:20261203T143000Z
+SUMMARY:Aarmy - Cycle (NoHo)
+LOCATION:636 Broadway, NoHo
+DESCRIPTION:Booked via AARMY App with Coach Akin
+END:VEVENT
+BEGIN:VEVENT
+UID:solidcore-soho-20261203
+DTSTART:20261203T171500Z
+SUMMARY:[solidcore] - Signature50: Full Body
+LOCATION:259B Hudson St, SoHo
+DESCRIPTION:Machine #6
+END:VEVENT
+BEGIN:VEVENT
+UID:private-dentist-20261203
+DTSTART:20261203T190000Z
+SUMMARY:Dentist Appointment
+LOCATION:Midtown
+DESCRIPTION:Private personal event (automatically discarded)
+END:VEVENT
+END:VCALENDAR`;
 
 const SAMPLE_EMAIL_CLASS: SyncedClassItem = {
   id: "sync-rumble-email",
@@ -81,14 +76,18 @@ export function SyncClassesSheet({
   const [activeMethod, setActiveMethod] = useState<"calendar" | "email">(
     "calendar"
   );
-  const [calendarProvider, setCalendarProvider] = useState<
-    "google" | "apple" | null
-  >(syncedClasses.some((c) => c.source !== "email_forward") ? "google" : null);
-  const [isScanning, setIsScanning] = useState(false);
+  const [provider, setProvider] = useState<"google_calendar" | "apple_calendar">(
+    "google_calendar"
+  );
+  const [icsUrl, setIcsUrl] = useState("");
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [emailImported, setEmailImported] = useState(
     syncedClasses.some((c) => c.id === SAMPLE_EMAIL_CLASS.id)
   );
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   if (!open) return null;
 
@@ -96,42 +95,63 @@ export function SyncClassesSheet({
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "")}+sync@tandem.app`;
 
-  const syncedIds = new Set(syncedClasses.map((c) => c.id));
-
-  function handleConnectCalendar(provider: "google" | "apple") {
-    setCalendarProvider(provider);
-    setIsScanning(true);
-
-    setTimeout(() => {
-      setIsScanning(false);
-      // Auto-select first 2 detected studio classes on first connect
-      if (syncedClasses.length === 0) {
-        onUpdateSyncedClasses(
-          DETECTED_CALENDAR_CLASSES.slice(0, 2).map((item) => ({
-            ...item,
-            source:
-              provider === "apple" ? "apple_calendar" : "google_calendar",
-          }))
-        );
+  async function submitIcsToServer(payload: {
+    icsUrl?: string;
+    icsContent?: string;
+  }) {
+    setIsSyncing(true);
+    setSyncError(null);
+    setSyncMessage(null);
+    try {
+      const res = await fetch("/api/sync-calendar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, provider }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        syncedClasses?: SyncedClassItem[];
+        newlyMatched?: number;
+        totalEventsScanned?: number;
+        privateEventsDiscarded?: number;
+      };
+      if (!res.ok || !data.ok) {
+        setSyncError(data.error ?? "Calendar sync failed.");
+        return;
       }
-    }, 550);
+      if (data.syncedClasses) {
+        onUpdateSyncedClasses(data.syncedClasses);
+      }
+      setSyncMessage(
+        `Synced ${data.newlyMatched ?? 0} studio class(es) from ${
+          data.totalEventsScanned ?? 0
+        } events (${data.privateEventsDiscarded ?? 0} private non-fitness events discarded).`
+      );
+      setIcsUrl("");
+    } catch {
+      setSyncError("Network error while syncing calendar.");
+    } finally {
+      setIsSyncing(false);
+    }
   }
 
-  function handleToggleClass(item: SyncedClassItem) {
-    if (syncedIds.has(item.id)) {
-      onUpdateSyncedClasses(syncedClasses.filter((c) => c.id !== item.id));
-    } else {
-      onUpdateSyncedClasses([
-        ...syncedClasses,
-        {
-          ...item,
-          source:
-            calendarProvider === "apple"
-              ? "apple_calendar"
-              : "google_calendar",
-        },
-      ]);
-    }
+  function handleIcsFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === "string" ? reader.result : "";
+      if (text) {
+        void submitIcsToServer({ icsContent: text });
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  }
+
+  function handleRemoveClass(id: string) {
+    onUpdateSyncedClasses(syncedClasses.filter((c) => c.id !== id));
   }
 
   function handleCopyForwardAddress() {
@@ -143,7 +163,7 @@ export function SyncClassesSheet({
   }
 
   function handleSimulateEmailImport() {
-    if (!syncedIds.has(SAMPLE_EMAIL_CLASS.id)) {
+    if (!syncedClasses.some((c) => c.id === SAMPLE_EMAIL_CLASS.id)) {
       onUpdateSyncedClasses([...syncedClasses, SAMPLE_EMAIL_CLASS]);
     }
     setEmailImported(true);
@@ -159,21 +179,20 @@ export function SyncClassesSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-t-[32px] sm:rounded-[32px] bg-surface-bright overflow-hidden shadow-2xl flex flex-col max-h-[88vh]">
+      <div className="w-full max-w-md rounded-t-[32px] sm:rounded-[32px] bg-surface-bright overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="bg-midnight text-white px-5 pt-5 pb-4 flex items-start justify-between gap-3">
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-orchid px-2.5 py-0.5 text-[10px] font-bold text-on-orchid">
               <Sparkles className="h-3 w-3" />
-              <span>Works with every studio app</span>
+              <span>Live iCal (.ics) &amp; Email Sync</span>
             </span>
             <h2 className="font-display text-xl font-extrabold text-white">
               Sync My Classes
             </h2>
             <p className="text-xs text-periwinkle leading-relaxed">
-              Booked directly in Aarmy, Barry&apos;s, [solidcore], or ClassPass?
-              Auto-sync them to <strong>My classes</strong> and your Friends
-              calendar.
+              Connect your Google or Apple Calendar iCal feed or upload a studio
+              `.ics` booking file. Non-fitness events are automatically discarded.
             </p>
           </div>
           <button
@@ -199,7 +218,7 @@ export function SyncClassesSheet({
               }`}
             >
               <CalendarCheck2 className="h-3.5 w-3.5" />
-              <span>Calendar Sync</span>
+              <span>Calendar (.ics)</span>
             </button>
 
             <button
@@ -221,126 +240,173 @@ export function SyncClassesSheet({
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {activeMethod === "calendar" ? (
             <>
-              <div className="grid grid-cols-2 gap-2.5">
+              {/* Provider selector */}
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => handleConnectCalendar("google")}
-                  className={`rounded-2xl p-3.5 text-left transition cursor-pointer ${
-                    calendarProvider === "google"
+                  onClick={() => setProvider("google_calendar")}
+                  className={`rounded-2xl p-3 text-left transition cursor-pointer ${
+                    provider === "google_calendar"
                       ? "bg-primary-container text-on-primary-container ring-2 ring-primary"
                       : "bg-surface-low text-on-surface hover:bg-surface-container"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold">Google Calendar</span>
-                    {calendarProvider === "google" && (
-                      <Check className="h-3.5 w-3.5 text-primary" />
-                    )}
-                  </div>
-                  <p className="text-[11px] opacity-75 mt-1">
-                    Read-only studio events
-                  </p>
+                  <p className="text-xs font-bold">Google Calendar</p>
+                  <p className="text-[11px] opacity-75">Secret iCal URL / .ics</p>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => handleConnectCalendar("apple")}
-                  className={`rounded-2xl p-3.5 text-left transition cursor-pointer ${
-                    calendarProvider === "apple"
+                  onClick={() => setProvider("apple_calendar")}
+                  className={`rounded-2xl p-3 text-left transition cursor-pointer ${
+                    provider === "apple_calendar"
                       ? "bg-primary-container text-on-primary-container ring-2 ring-primary"
                       : "bg-surface-low text-on-surface hover:bg-surface-container"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold">Apple Calendar</span>
-                    {calendarProvider === "apple" && (
-                      <Check className="h-3.5 w-3.5 text-primary" />
-                    )}
-                  </div>
-                  <p className="text-[11px] opacity-75 mt-1">
-                    iCloud / .ics auto-sync
-                  </p>
+                  <p className="text-xs font-bold">Apple Calendar</p>
+                  <p className="text-[11px] opacity-75">iCloud webcal:// / .ics</p>
                 </button>
               </div>
 
-              {isScanning ? (
-                <div className="rounded-2xl bg-surface-low p-6 text-center space-y-2">
-                  <RefreshCw className="mx-auto h-5 w-5 text-primary animate-spin" />
-                  <p className="text-xs font-semibold text-on-surface">
-                    Scanning upcoming studio bookings...
-                  </p>
-                </div>
-              ) : calendarProvider ? (
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                      Detected This Week
-                    </h3>
-                    <span className="text-[11px] font-semibold text-on-green-container bg-green-container rounded-full px-2.5 py-0.5">
-                      {syncedClasses.length} synced
-                    </span>
+              {/* Real .ics URL Sync Form */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (icsUrl.trim()) {
+                    void submitIcsToServer({ icsUrl: icsUrl.trim() });
+                  }
+                }}
+                className="space-y-2"
+              >
+                <label
+                  htmlFor="ics-url-input"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-on-surface-variant"
+                >
+                  Paste iCal / webcal:// URL
+                </label>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Link2 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-on-surface-variant" />
+                    <input
+                      id="ics-url-input"
+                      type="url"
+                      value={icsUrl}
+                      onChange={(e) => setIcsUrl(e.target.value)}
+                      placeholder="https://calendar.google.com/calendar/ical/..."
+                      className="min-h-10 w-full rounded-full bg-surface-low pl-9 pr-3 py-2 text-xs text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/25"
+                    />
                   </div>
-
-                  <div className="space-y-2">
-                    {DETECTED_CALENDAR_CLASSES.map((item) => {
-                      const active = syncedIds.has(item.id);
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => handleToggleClass(item)}
-                          className={`w-full rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
-                            active
-                              ? "bg-green-container/55 ring-1 ring-[#146C2E]/30"
-                              : "bg-surface-low hover:bg-surface-container"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <StudioLogo
-                              studioName={item.studioName}
-                              size="sm"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-on-surface truncate">
-                                {item.studioName} · {item.className}
-                              </p>
-                              <p className="text-[11px] text-on-surface-variant truncate">
-                                {item.timeLabel} · {item.neighborhood}
-                              </p>
-                            </div>
-                          </div>
-
-                          <span
-                            className={`h-6 w-6 shrink-0 rounded-full inline-flex items-center justify-center transition ${
-                              active
-                                ? "bg-[#146C2E] text-white"
-                                : "bg-surface-bright border border-outline"
-                            }`}
-                          >
-                            {active && <Check className="h-3.5 w-3.5" />}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <button
+                    type="submit"
+                    disabled={isSyncing || !icsUrl.trim()}
+                    className="min-h-10 shrink-0 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-40 transition cursor-pointer"
+                  >
+                    {isSyncing ? (
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      "Sync"
+                    )}
+                  </button>
                 </div>
-              ) : (
-                <p className="text-xs text-on-surface-variant leading-relaxed rounded-2xl bg-surface-low p-4">
-                  Tip: Turn on{" "}
-                  <strong className="text-on-surface">
-                    &ldquo;Add bookings to Calendar&rdquo;
-                  </strong>{" "}
-                  inside your Aarmy, Barry&apos;s, or [solidcore] app, then pick
-                  your calendar above to sync automatically.
+              </form>
+
+              {/* Upload .ics File OR Test Live Parser */}
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".ics,text/calendar"
+                  onChange={handleIcsFileUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={isSyncing}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="min-h-10 rounded-full bg-surface-low hover:bg-surface-container px-3 py-2 text-xs font-semibold text-on-surface inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                >
+                  <FileUp className="h-3.5 w-3.5 text-primary" />
+                  <span>Upload .ics File</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isSyncing}
+                  onClick={() =>
+                    void submitIcsToServer({ icsContent: SAMPLE_REAL_ICS })
+                  }
+                  className="min-h-10 rounded-full bg-orchid-container hover:bg-orchid px-3 py-2 text-xs font-semibold text-on-orchid inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Test Sample .ics</span>
+                </button>
+              </div>
+
+              {syncError && (
+                <p className="rounded-2xl bg-error-container px-3.5 py-2.5 text-xs font-medium text-on-error-container">
+                  {syncError}
                 </p>
               )}
+
+              {syncMessage && (
+                <p className="rounded-2xl bg-green-container px-3.5 py-2.5 text-xs font-medium text-on-green-container">
+                  {syncMessage}
+                </p>
+              )}
+
+              {/* Synced Classes List */}
+              {syncedClasses.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                    Synced to Your Account ({syncedClasses.length})
+                  </h3>
+                  <div className="space-y-1.5">
+                    {syncedClasses.map((item) => (
+                      <div
+                        key={item.id}
+                        className="rounded-2xl bg-surface-low px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <StudioLogo studioName={item.studioName} size="sm" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-on-surface truncate">
+                              {item.studioName} · {item.className}
+                            </p>
+                            <p className="text-[11px] text-on-surface-variant truncate">
+                              {item.timeLabel} · {item.neighborhood}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveClass(item.id)}
+                          aria-label={`Remove ${item.className}`}
+                          className="h-8 w-8 shrink-0 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Privacy Notice */}
+              <div className="rounded-2xl bg-surface-low p-3 flex items-start gap-2 text-[11px] text-on-surface-variant leading-relaxed">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#146C2E] mt-0.5" />
+                <span>
+                  Privacy-first: Tandem only saves events matching fitness
+                  studios. All personal/non-fitness events are discarded in
+                  memory and never stored.
+                </span>
+              </div>
             </>
           ) : (
             /* Email Forwarding Tab */
             <div className="space-y-3.5">
               <p className="text-xs text-on-surface-variant leading-relaxed">
-                Forward any studio booking confirmation email (or set an
-                auto-forward filter) to your personal Tandem address:
+                Forward any studio booking confirmation email to your personal
+                Tandem address—zero calendar access required:
               </p>
 
               <div className="rounded-2xl bg-surface-low p-3 flex items-center justify-between gap-2">
@@ -369,7 +435,7 @@ export function SyncClassesSheet({
               <div className="rounded-2xl bg-orchid-container/50 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-on-orchid">
-                    Demo Confirmation Email
+                    Test Confirmation Email
                   </span>
                   <span className="text-[11px] text-on-orchid/80">
                     Rumble Boxing NoHo
@@ -398,7 +464,7 @@ export function SyncClassesSheet({
                   ) : (
                     <>
                       <Mail className="h-3.5 w-3.5" />
-                      <span>Simulate Forwarding This Email</span>
+                      <span>Import This Booking</span>
                     </>
                   )}
                 </button>
@@ -411,10 +477,10 @@ export function SyncClassesSheet({
         <div className="border-t border-outline-variant/80 px-5 py-3.5 bg-surface-bright flex items-center justify-between gap-3">
           <span className="text-xs text-on-surface-variant">
             {syncedClasses.length === 0
-              ? "No external classes synced yet"
+              ? "No classes synced yet"
               : `${syncedClasses.length} ${
                   syncedClasses.length === 1 ? "class" : "classes"
-                } synced to My classes`}
+                } saved to your account`}
           </span>
           <button
             type="button"

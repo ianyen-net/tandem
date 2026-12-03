@@ -224,25 +224,32 @@ export function PersonProfileSheet({
                     Socials
                   </h3>
                   <div className="flex items-center gap-2 flex-wrap">
-                    {profile.socials.map((s) => (
-                      <a
-                        key={`${s.platform}-${s.handle}`}
-                        href={s.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="min-h-9 inline-flex items-center gap-1.5 rounded-full bg-surface-low px-3.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-primary-container hover:text-on-primary-container transition"
-                      >
-                        {s.platform === "instagram" ? (
-                          <AtSign className="h-3.5 w-3.5 text-primary" />
-                        ) : s.platform === "spotify" ? (
-                          <Music className="h-3.5 w-3.5 text-[#146C2E]" />
-                        ) : (
-                          <Sparkles className="h-3.5 w-3.5 text-primary" />
-                        )}
-                        <span>{s.handle}</span>
-                        <ExternalLink className="h-3 w-3 opacity-60" />
-                      </a>
-                    ))}
+                    {profile.socials.map((s) => {
+                      const cleanHandle = s.handle.replace(/^@/, "").trim();
+                      const href =
+                        s.platform === "instagram"
+                          ? `https://www.instagram.com/${encodeURIComponent(cleanHandle)}/`
+                          : s.url;
+                      return (
+                        <a
+                          key={`${s.platform}-${s.handle}`}
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-9 inline-flex items-center gap-1.5 rounded-full bg-surface-low px-3.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-primary-container hover:text-on-primary-container transition"
+                        >
+                          {s.platform === "instagram" ? (
+                            <AtSign className="h-3.5 w-3.5 text-primary" />
+                          ) : s.platform === "spotify" ? (
+                            <Music className="h-3.5 w-3.5 text-[#146C2E]" />
+                          ) : (
+                            <Sparkles className="h-3.5 w-3.5 text-primary" />
+                          )}
+                          <span>{s.handle}</span>
+                          <ExternalLink className="h-3 w-3 opacity-60" />
+                        </a>
+                      );
+                    })}
                   </div>
                 </section>
               )}

@@ -6,11 +6,7 @@ import type { MapStudio } from "@/lib/community-directory";
 
 const CITY_OPTIONS = [
   { id: "nyc", label: "New York" },
-  { id: "la", label: "Los Angeles" },
-  { id: "sf", label: "San Francisco" },
-  { id: "chicago", label: "Chicago" },
-  { id: "miami", label: "Miami" },
-  { id: "austin", label: "Austin" },
+  { id: "seattle", label: "Seattle" },
 ];
 
 export function StudioMap({

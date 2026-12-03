@@ -65,11 +65,7 @@ const INSTRUCTOR_TAGS = [
 
 const CITY_OPTIONS = [
   { id: "nyc", label: "New York" },
-  { id: "la", label: "Los Angeles" },
-  { id: "sf", label: "San Francisco" },
-  { id: "chicago", label: "Chicago" },
-  { id: "miami", label: "Miami" },
-  { id: "austin", label: "Austin" },
+  { id: "seattle", label: "Seattle" },
 ];
 
 const STUDIO_CARD_TONES: Record<string, string> = {
@@ -309,15 +305,15 @@ function ThreadCard({
             }`}
           />
           <span
-            className={`shrink-0 ${
-              isInstructor ? "font-bold text-white" : "font-semibold text-on-surface"
+            className={`shrink-0 font-bold ${
+              isInstructor ? "text-white" : "text-on-surface"
             }`}
           >
             {thread.studioName}
           </span>
           <span
-            className={`truncate ${
-              isInstructor ? "font-bold text-white" : ""
+            className={`truncate font-bold ${
+              isInstructor ? "text-white" : "text-on-surface"
             }`}
           >
             · {thread.className} · {thread.classTimeLabel}

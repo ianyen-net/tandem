@@ -19,20 +19,42 @@ import type { SyncedClassItem } from "@/components/sync-classes-sheet";
 
 export const VIEWER_COOKIE_NAME = "tandem_member_id";
 
+export interface NotificationSettings {
+  friendClassAlerts: boolean;
+  offPeakDropAlerts: boolean;
+  coachReplies: boolean;
+  emailConfirmations: boolean;
+}
+
 export interface StoredUserPreferences {
   city: string;
   instagram: string;
+  avatarMode: "photo" | "monogram";
+  customAvatarDataUrl: string | null;
   followedStudioIds: string[];
   syncedClasses: SyncedClassItem[];
   calendarProvider: "google" | "apple" | null;
+  contactsSynced: boolean;
+  contactsSyncedCount: number;
+  notifications: NotificationSettings;
 }
 
 const DEFAULT_PREFS: StoredUserPreferences = {
   city: "New York",
   instagram: "@ian.tandem",
+  avatarMode: "photo",
+  customAvatarDataUrl: null,
   followedStudioIds: ["studio-aarmy", "studio-solidcore"],
   syncedClasses: [],
   calendarProvider: null,
+  contactsSynced: false,
+  contactsSyncedCount: 0,
+  notifications: {
+    friendClassAlerts: true,
+    offPeakDropAlerts: true,
+    coachReplies: true,
+    emailConfirmations: true,
+  },
 };
 
 export async function getActiveViewerMember(): Promise<MemberRow> {
@@ -153,4 +175,16 @@ export async function upsertViewerMemberInDb(input: {
   db.members.push(created);
   await persistDemoDb(db);
   return created;
+}
+
+export async function deleteViewerAccountFromDb(memberId: string): Promise<void> {
+  await hydrateDemoDb();
+  const db = readDemoDb();
+  // Never delete the seeded default demo Ian record's base row if someone tests delete; just remove custom accounts & friendships
+  if (memberId !== DEMO_ACTIVE_MEMBER_ID) {
+    db.members = db.members.filter((m) => m.id !== memberId);
+  }
+  db.friendships = db.friendships.filter((f) => f.member_id !== memberId);
+  await persistDemoDb(db);
+  await savePersistedState(`prefs:${memberId}`, DEFAULT_PREFS);
 }

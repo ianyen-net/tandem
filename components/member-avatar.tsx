@@ -103,22 +103,33 @@ export function MemberAvatar({
   size = "md",
   showStatusDot = false,
   isInstructor = false,
+  avatarMode = "photo",
+  customPhotoUrl,
 }: {
   firstName: string;
   color?: AvatarColor | null;
   size?: "xs" | "sm" | "md" | "lg";
   showStatusDot?: boolean;
   isInstructor?: boolean;
+  avatarMode?: "photo" | "monogram";
+  customPhotoUrl?: string | null;
 }) {
   const normalizedName = firstName.trim().toLowerCase();
   const palette = getAvatarPalette(color, firstName);
-  const avatarSrc = NAMED_AVATAR_MAP[normalizedName] ?? palette.avatarSrc;
+  const avatarSrc =
+    customPhotoUrl || NAMED_AVATAR_MAP[normalizedName] || palette.avatarSrc;
+  const initials = firstName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("") || "T";
 
   const sizeClasses = {
-    xs: "h-7 w-7",
-    sm: "h-9 w-9",
-    md: "h-11 w-11",
-    lg: "h-14 w-14",
+    xs: "h-7 w-7 text-[10px]",
+    sm: "h-9 w-9 text-xs",
+    md: "h-11 w-11 text-sm",
+    lg: "h-14 w-14 text-lg",
   }[size];
 
   const dotSizeClasses = {
@@ -137,14 +148,18 @@ export function MemberAvatar({
 
   return (
     <span
-      className={`relative inline-flex shrink-0 items-center justify-center rounded-full select-none ring-2 ${palette.bgClass} ${palette.ringClass} ${sizeClasses}`}
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full select-none ring-2 font-bold ${palette.bgClass} ${palette.textClass} ${palette.ringClass} ${sizeClasses}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={avatarSrc}
-        alt={firstName}
-        className="h-full w-full rounded-full object-cover"
-      />
+      {avatarMode === "monogram" && !customPhotoUrl ? (
+        <span aria-label={firstName}>{initials}</span>
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={avatarSrc}
+          alt={firstName}
+          className="h-full w-full rounded-full object-cover"
+        />
+      )}
       {isInstructor ? (
         <span
           title="Instructor"

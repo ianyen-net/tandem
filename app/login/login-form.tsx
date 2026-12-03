@@ -7,6 +7,7 @@ import {
   Building2,
   CheckCircle2,
   Loader2,
+  Lock,
   Mail,
   User,
 } from "lucide-react";
@@ -14,7 +15,7 @@ import {
   requestMagicLinkAction,
   type MagicLinkActionState,
 } from "@/app/actions/auth";
-import { signInMemberAction } from "@/app/actions/viewer";
+import { oauthSignInAction, signInMemberAction } from "@/app/actions/viewer";
 import { MemberAvatar } from "@/components/member-avatar";
 
 const initialState: MagicLinkActionState = { status: "idle" };
@@ -33,6 +34,8 @@ export function LoginForm({
   const router = useRouter();
   const [role, setRole] = useState<"member" | "studio">(initialRole);
   const [memberContact, setMemberContact] = useState("ian@tandem.app");
+  const [memberPassword, setMemberPassword] = useState("");
+  const [memberError, setMemberError] = useState<string | null>(null);
   const [isMemberPending, startMemberTransition] = useTransition();
   const [state, formAction, isPending] = useActionState(
     requestMagicLinkAction,
@@ -41,16 +44,35 @@ export function LoginForm({
 
   function handleMemberSignIn(e: React.FormEvent) {
     e.preventDefault();
+    setMemberError(null);
     startMemberTransition(async () => {
-      await signInMemberAction({ contact: memberContact.trim() });
+      const res = await signInMemberAction({
+        contact: memberContact.trim(),
+        password: memberPassword,
+      });
+      if (!res.ok) {
+        setMemberError(res.error ?? "Could not sign in.");
+        return;
+      }
       router.push("/");
     });
   }
 
   function handleContinueAsIan() {
+    setMemberError(null);
     startMemberTransition(async () => {
       await signInMemberAction({ useDemoIan: true });
       router.push("/");
+    });
+  }
+
+  function handleOAuth(provider: "google" | "apple") {
+    setMemberError(null);
+    startMemberTransition(async () => {
+      const res = await oauthSignInAction({ provider });
+      if (res.ok) {
+        router.push("/");
+      }
     });
   }
 
@@ -108,11 +130,42 @@ export function LoginForm({
             <ArrowRight className="h-4 w-4 text-primary shrink-0" />
           </button>
 
+          {/* Google / Apple Sign In */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isMemberPending}
+              onClick={() => handleOAuth("google")}
+              className="min-h-11 rounded-full bg-surface-bright hover:bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface inline-flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <span className="font-bold text-primary">G</span>
+              <span>Google</span>
+            </button>
+            <button
+              type="button"
+              disabled={isMemberPending}
+              onClick={() => handleOAuth("apple")}
+              className="min-h-11 rounded-full bg-on-surface hover:opacity-90 px-4 py-2 text-xs font-semibold text-surface-bright inline-flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <span></span>
+              <span>Apple</span>
+            </button>
+          </div>
+
           <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
             <span className="h-px flex-1 bg-outline-variant" />
-            <span>or sign in with email / phone</span>
+            <span>or email / phone &amp; password</span>
             <span className="h-px flex-1 bg-outline-variant" />
           </div>
+
+          {memberError && (
+            <p
+              role="alert"
+              className="rounded-2xl bg-error-container px-4 py-2.5 text-xs font-medium text-on-error-container"
+            >
+              {memberError}
+            </p>
+          )}
 
           <div className="space-y-1.5">
             <label
@@ -135,12 +188,42 @@ export function LoginForm({
             </div>
           </div>
 
+          <div className="space-y-1.5">
+            <label
+              htmlFor="member-password"
+              className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant"
+            >
+              Password
+            </label>
+            <div className="relative">
+              <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant" />
+              <input
+                id="member-password"
+                type="password"
+                value={memberPassword}
+                onChange={(e) => setMemberPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="min-h-12 w-full rounded-2xl bg-surface-bright pl-11 pr-4 py-2.5 text-sm font-medium text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/25"
+              />
+            </div>
+          </div>
+
           <button
             type="submit"
-            className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary shadow-xs transition hover:bg-primary-hover cursor-pointer"
+            disabled={isMemberPending}
+            className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary shadow-xs transition hover:bg-primary-hover disabled:opacity-60 cursor-pointer"
           >
-            <span>Sign In</span>
-            <ArrowRight className="h-4 w-4" />
+            {isMemberPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Signing In...</span>
+              </>
+            ) : (
+              <>
+                <span>Sign In</span>
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
           </button>
         </form>
       ) : state.status === "sent" ? (
