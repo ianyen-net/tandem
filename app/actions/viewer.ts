@@ -5,9 +5,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
   DEMO_ACTIVE_MEMBER_ID,
+  demoToggleFriend,
   hydrateDemoDb,
   readDemoDb,
-  toggleLocalFriend,
 } from "@/lib/demo-store";
 import {
   VIEWER_COOKIE_NAME,
@@ -147,7 +147,7 @@ export async function completeOnboardingAction(input: {
 
   for (const friend of input.addedFriends) {
     if (!existingFriendIds.has(friend.id)) {
-      await toggleLocalFriend({
+      await demoToggleFriend({
         memberId: updated.id,
         friendId: friend.id,
         firstName: friend.firstName,
