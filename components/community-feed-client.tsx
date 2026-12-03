@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   Award,
@@ -20,12 +21,15 @@ import {
 import { MemberAvatar } from "@/components/member-avatar";
 import { StudioLogo } from "@/components/studio-logo";
 import { BuddyChatDrawer } from "@/components/buddy-chat-drawer";
-import { PersonProfileSheet } from "@/components/person-profile-sheet";
 import {
   SyncClassesSheet,
   type SyncedClassItem,
 } from "@/components/sync-classes-sheet";
-import { getPersonProfile, type PersonProfile } from "@/lib/member-profiles";
+import {
+  getPersonProfile,
+  getProfileSlug,
+  type PersonProfile,
+} from "@/lib/member-profiles";
 import {
   addFeedCommentAction,
   toggleFeedReactionAction,
@@ -568,15 +572,24 @@ export function CommunityFeedClient({
         (c) => c.label.toLowerCase() === (initialCity ?? "").toLowerCase()
       ) ?? CITY_OPTIONS[0]
   );
+  const router = useRouter();
   const [composerOpen, setComposerOpen] = useState(false);
   const [friendIds, setFriendIds] = useState<string[]>(initialFriendIds);
-  const [selectedProfile, setSelectedProfile] = useState<PersonProfile | null>(
-    null
-  );
   const [syncSheetOpen, setSyncSheetOpen] = useState(false);
   const [syncedClasses, setSyncedClasses] = useState<SyncedClassItem[]>(
     initialSyncedClasses ?? []
   );
+
+  function handleNavigateToProfile(profile: PersonProfile) {
+    const slug = getProfileSlug(profile.firstName);
+    const params = new URLSearchParams({
+      memberId: profile.memberId,
+      role: profile.role,
+      color: profile.avatarColor,
+      studio: profile.defaultStudioName,
+    });
+    router.push(`/profile/${slug}?${params.toString()}`);
+  }
 
   function handleConnectionChange(memberId: string, connected: boolean) {
     setFriendIds((prev) =>
@@ -1061,22 +1074,10 @@ export function CommunityFeedClient({
               signUpHref={signUpHref}
               isConnected={friendIdSet.has(thread.authorMemberId)}
               onToggleFriendLocal={handleConnectionChange}
-              onSelectProfile={setSelectedProfile}
+              onSelectProfile={handleNavigateToProfile}
             />
           ))}
         </div>
-      )}
-
-      {selectedProfile && (
-        <PersonProfileSheet
-          key={selectedProfile.memberId}
-          profile={selectedProfile}
-          viewer={viewer}
-          activeDropId={activeDropId}
-          isConnected={friendIdSet.has(selectedProfile.memberId)}
-          onConnectionChange={handleConnectionChange}
-          onClose={() => setSelectedProfile(null)}
-        />
       )}
 
       <SyncClassesSheet

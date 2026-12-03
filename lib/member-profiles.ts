@@ -856,3 +856,57 @@ export function getPersonProfile(input: {
     defaultClassTimeLabel: input.classTimeLabel ?? "This week",
   };
 }
+
+export function getProfileSlug(name: string): string {
+  return (
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "member"
+  );
+}
+
+const DEFAULT_SLUG_COLORS: Record<string, AvatarColor> = {
+  "coach-akin": "espresso",
+  "coach-lauren": "plum",
+  mario: "eucalyptus",
+  jina: "plum",
+  nick: "espresso",
+  grace: "sage",
+  christine: "sand",
+  jack: "terracotta",
+  ian: "terracotta",
+};
+
+export function getPersonProfileBySlug(
+  slug: string,
+  opts?: {
+    memberId?: string;
+    role?: "instructor" | "member";
+    avatarColor?: AvatarColor;
+    studioName?: string;
+  }
+): PersonProfile {
+  const normalizedSlug = decodeURIComponent(slug).trim().toLowerCase();
+  const matchedKey = Object.keys(PROFILE_DIRECTORY).find(
+    (k) => getProfileSlug(k) === normalizedSlug
+  );
+  const displayName = matchedKey
+    ? PROFILE_DIRECTORY[matchedKey].firstName
+    : normalizedSlug
+        .split("-")
+        .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
+        .join(" ");
+
+  const avatarColor =
+    opts?.avatarColor ?? DEFAULT_SLUG_COLORS[normalizedSlug] ?? "eucalyptus";
+
+  return getPersonProfile({
+    memberId: opts?.memberId || `profile-${normalizedSlug}`,
+    firstName: displayName,
+    avatarColor,
+    role: opts?.role,
+    studioName: opts?.studioName,
+  });
+}

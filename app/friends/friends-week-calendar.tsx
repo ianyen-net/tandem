@@ -6,8 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { MemberAvatar } from "@/components/member-avatar";
 import { StudioLogo } from "@/components/studio-logo";
 import { BuddyChatDrawer } from "@/components/buddy-chat-drawer";
-import { PersonProfileSheet } from "@/components/person-profile-sheet";
-import { getPersonProfile } from "@/lib/member-profiles";
+import { getProfileSlug } from "@/lib/member-profiles";
 import type { AvatarColor } from "@/lib/types/database";
 import type { FriendWithMessages } from "@/lib/data";
 
@@ -52,8 +51,6 @@ export function FriendsWeekCalendar({
   };
 }) {
   const [selectedDay, setSelectedDay] = useState<DayKey | "all">("all");
-  const [selectedFriend, setSelectedFriend] =
-    useState<FriendWithMessages | null>(null);
 
   const friendsByDay = useMemo(() => {
     const map = new Map<DayKey, FriendWithMessages[]>();
@@ -161,6 +158,13 @@ export function FriendsWeekCalendar({
                     const joinHref = friend.drop_id
                       ? `/drop/${friend.drop_id}?m=${viewer.id}`
                       : "/drops";
+                    const profileHref = `/profile/${getProfileSlug(
+                      friend.first_name
+                    )}?memberId=${encodeURIComponent(
+                      friend.friend_id
+                    )}&color=${friend.avatar_color}&studio=${encodeURIComponent(
+                      friend.studio_name
+                    )}`;
 
                     return (
                       <div
@@ -169,11 +173,10 @@ export function FriendsWeekCalendar({
                       >
                         {/* Left: Clickable Friend Avatar + Overlapped Real Studio Logo */}
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedFriend(friend)}
+                          <Link
+                            href={profileHref}
                             aria-label={`View ${friend.first_name}'s profile`}
-                            className="relative shrink-0 cursor-pointer"
+                            className="relative shrink-0"
                           >
                             <MemberAvatar
                               firstName={friend.first_name}
@@ -185,18 +188,17 @@ export function FriendsWeekCalendar({
                               size="xs"
                               className="absolute -bottom-1 -right-1 ring-2 ring-surface-bright"
                             />
-                          </button>
+                          </Link>
 
-                          {/* Middle: Compact 2-line Friend (opens profile) + Studio/Class (opens drop) */}
+                          {/* Middle: Compact 2-line Friend (opens profile page) + Studio/Class (opens drop) */}
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 text-sm">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedFriend(friend)}
-                                className="font-semibold text-on-surface truncate hover:underline cursor-pointer"
+                              <Link
+                                href={profileHref}
+                                className="font-semibold text-on-surface truncate hover:underline"
                               >
                                 {friend.first_name}
-                              </button>
+                              </Link>
                               <span className="text-xs text-on-surface-variant shrink-0">
                                 · {extractTimeOnly(friend.class_time_label)}
                               </span>
@@ -243,28 +245,6 @@ export function FriendsWeekCalendar({
             );
           })}
         </div>
-      )}
-
-      {selectedFriend && (
-        <PersonProfileSheet
-          key={selectedFriend.friend_id}
-          profile={getPersonProfile({
-            memberId: selectedFriend.friend_id,
-            firstName: selectedFriend.first_name,
-            avatarColor: selectedFriend.avatar_color,
-            experienceLevel: selectedFriend.experience_level,
-            vibeTag: selectedFriend.vibe_tag,
-            studioName: selectedFriend.studio_name,
-            neighborhood: selectedFriend.neighborhood,
-            className: selectedFriend.class_name,
-            classTimeLabel: selectedFriend.class_time_label,
-          })}
-          viewer={viewer}
-          activeDropId={selectedFriend.drop_id ?? "friend-chat"}
-          isConnected={true}
-          initialMessages={selectedFriend.messages}
-          onClose={() => setSelectedFriend(null)}
-        />
       )}
     </div>
   );

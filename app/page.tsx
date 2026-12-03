@@ -15,16 +15,20 @@ import { formatDropDateTime } from "@/lib/utils/format";
 import { MemberAccountMenu } from "@/components/member-account-menu";
 import { CommunityFeedClient } from "@/components/community-feed-client";
 import { FloatingBottomNav } from "@/components/floating-bottom-nav";
+import { PostClassSurveyPrompt } from "@/components/post-class-survey-prompt";
 import { TandemMark } from "@/components/tandem-logo";
+import { getPendingPostClassSurvey } from "@/lib/instructor-reviews";
 
 export default async function ConnectHomePage() {
   const viewer = await getActiveViewerMember();
-  const [dropData, friends, prefs, customThreads] = await Promise.all([
-    getDropPageData(DEMO_DROP_ID, viewer.id),
-    getFriendsForMember(viewer.id),
-    getViewerPreferences(viewer.id),
-    getPersistedCustomThreads(),
-  ]);
+  const [dropData, friends, prefs, customThreads, pendingSurvey] =
+    await Promise.all([
+      getDropPageData(DEMO_DROP_ID, viewer.id),
+      getFriendsForMember(viewer.id),
+      getViewerPreferences(viewer.id),
+      getPersistedCustomThreads(),
+      getPendingPostClassSurvey(viewer.id),
+    ]);
 
   const aarmyThreads: CommunityThread[] = (dropData?.feedMembers ?? []).map(
     (m) => ({
@@ -136,6 +140,8 @@ export default async function ConnectHomePage() {
         signUpHref="/drops"
         friendsHref="/friends"
       />
+
+      <PostClassSurveyPrompt survey={pendingSurvey} />
     </main>
   );
 }
