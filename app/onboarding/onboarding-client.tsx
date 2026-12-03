@@ -461,31 +461,33 @@ export function OnboardingClient({
                 </div>
               </div>
 
-              {/* Monogram / Ring Color Picker */}
-              <div className="space-y-1.5">
-                <span className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                  {avatarMode === "monogram" ? "Monogram Color" : "Profile Ring"}
-                </span>
-                <div className="flex items-center gap-2">
-                  {AVATAR_COLOR_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setAvatarColor(opt.id)}
-                      aria-label={opt.label}
-                      className={`h-8 w-8 rounded-full ${opt.bgClass} transition cursor-pointer inline-flex items-center justify-center ${
-                        avatarColor === opt.id
-                          ? "ring-2 ring-offset-2 ring-primary scale-105"
-                          : "opacity-75 hover:opacity-100"
-                      }`}
-                    >
-                      {avatarColor === opt.id && (
-                        <Check className="h-3.5 w-3.5 text-white" />
-                      )}
-                    </button>
-                  ))}
+              {/* Monogram Color Picker (only shown for Monogram mode) */}
+              {avatarMode === "monogram" && (
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                    Monogram Color
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {AVATAR_COLOR_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setAvatarColor(opt.id)}
+                        aria-label={opt.label}
+                        className={`h-8 w-8 rounded-full ${opt.bgClass} transition cursor-pointer inline-flex items-center justify-center ${
+                          avatarColor === opt.id
+                            ? "ring-2 ring-offset-2 ring-primary scale-105"
+                            : "opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        {avatarColor === opt.id && (
+                          <Check className="h-3.5 w-3.5 text-white" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* First Name */}
               <div className="space-y-1">
