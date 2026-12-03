@@ -40,7 +40,7 @@ export default async function StandaloneProfilePage({
     (f) =>
       f.member_id === viewer.id &&
       (f.friend_id === profile.memberId ||
-        getProfileSlug(f.friend_first_name) === normalizedSlug)
+        getProfileSlug(f.first_name) === normalizedSlug)
   );
 
   const reviewData =
@@ -56,6 +56,7 @@ export default async function StandaloneProfilePage({
     <ProfileClient
       profile={profile}
       profileSlug={normalizedSlug}
+      viewerId={viewer.id}
       viewerFirstName={viewer.first_name}
       initialIsConnected={isConnected}
       isSelf={isSelf}

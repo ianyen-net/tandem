@@ -37,6 +37,7 @@ interface ChatMsg {
 export function ProfileClient({
   profile,
   profileSlug,
+  viewerId,
   viewerFirstName,
   initialIsConnected,
   isSelf,
@@ -45,6 +46,7 @@ export function ProfileClient({
 }: {
   profile: PersonProfile;
   profileSlug: string;
+  viewerId: string;
   viewerFirstName: string;
   initialIsConnected: boolean;
   isSelf: boolean;
@@ -92,14 +94,17 @@ export function ProfileClient({
     setIsConnected(next);
     startConnect(async () => {
       await toggleFriendAction({
+        memberId: viewerId,
         friendId: profile.memberId,
         firstName: profile.firstName,
         avatarColor: profile.avatarColor,
         experienceLevel: profile.experienceLevel,
         vibeTag: profile.vibeTag,
         studioName: profile.defaultStudioName,
+        neighborhood: profile.defaultNeighborhood,
         className: profile.defaultClassName,
         classTimeLabel: profile.defaultClassTimeLabel,
+        dropId: null,
       });
     });
   }

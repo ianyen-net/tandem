@@ -857,9 +857,9 @@ export function getPersonProfile(input: {
   };
 }
 
-export function getProfileSlug(name: string): string {
+export function getProfileSlug(name?: string | null): string {
   return (
-    name
+    (name ?? "")
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
