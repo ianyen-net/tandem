@@ -60,6 +60,7 @@ export const AVATAR_COLOR_OPTIONS: Array<{
 ];
 
 const NAMED_AVATAR_MAP: Record<string, string> = {
+  ian: "/avatars/alex.jpg?v=4",
   alex: "/avatars/alex.jpg?v=4",
   mario: "/avatars/jordan.jpg?v=3",
   jina: "/avatars/maya.jpg?v=3",

@@ -749,8 +749,8 @@ const PROFILE_DIRECTORY: Record<string, Omit<PersonProfile, "memberId" | "avatar
     defaultClassName: "RUN x LIFT: Abs & Ass (50 min)",
     defaultClassTimeLabel: "Thu • 12:20 PM",
   },
-  alex: {
-    firstName: "Alex",
+  ian: {
+    firstName: "Ian",
     role: "member",
     headline: "Tandem Member · New York",
     bio: "Exploring NYC's best off-peak cycle, reformer, and bootcamp classes with friends.",
@@ -759,7 +759,7 @@ const PROFILE_DIRECTORY: Record<string, Omit<PersonProfile, "memberId" | "avatar
     socials: [
       {
         platform: "instagram",
-        handle: "@alex.tandem",
+        handle: "@ian.tandem",
         url: "https://instagram.com",
       },
     ],

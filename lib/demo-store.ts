@@ -65,7 +65,7 @@ export const DEMO_OWNER_ID = "00000000-0000-0000-0000-000000000001";
 export const DEMO_OWNER_EMAIL = "manager@aarmy.com";
 export const DEMO_STUDIO_ID = "11111111-1111-4111-8111-111111111111";
 export const DEMO_DROP_ID = "33333333-3333-4333-8333-333333333301";
-export const DEMO_ACTIVE_MEMBER_ID = "22222222-2222-4222-8222-222222222202"; // Alex
+export const DEMO_ACTIVE_MEMBER_ID = "22222222-2222-4222-8222-222222222202"; // Ian
 
 const DB_FILE_PATH =
   process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME
@@ -155,7 +155,7 @@ export function createInitialSeedData(): LocalDemoDatabase {
       {
         id: "22222222-2222-4222-8222-222222222202",
         studio_id: DEMO_STUDIO_ID,
-        first_name: "Alex",
+        first_name: "Ian",
         phone_e164: "+14155550102",
         experience_level: "intermediate",
         vibe_tag: "push_me",
@@ -199,7 +199,7 @@ export function createInitialSeedData(): LocalDemoDatabase {
       {
         id: "22222222-2222-4222-8222-222222222212",
         studio_id: "11111111-1111-4111-8111-111111111112",
-        first_name: "Alex",
+        first_name: "Ian",
         phone_e164: "+14155550102",
         experience_level: "intermediate",
         vibe_tag: "push_me",
@@ -210,7 +210,7 @@ export function createInitialSeedData(): LocalDemoDatabase {
       {
         id: "22222222-2222-4222-8222-222222222213",
         studio_id: "11111111-1111-4111-8111-111111111113",
-        first_name: "Alex",
+        first_name: "Ian",
         phone_e164: "+14155550102",
         experience_level: "intermediate",
         vibe_tag: "push_me",
@@ -221,7 +221,7 @@ export function createInitialSeedData(): LocalDemoDatabase {
       {
         id: "22222222-2222-4222-8222-222222222214",
         studio_id: "11111111-1111-4111-8111-111111111114",
-        first_name: "Alex",
+        first_name: "Ian",
         phone_e164: "+14155550102",
         experience_level: "intermediate",
         vibe_tag: "push_me",
@@ -232,7 +232,7 @@ export function createInitialSeedData(): LocalDemoDatabase {
       {
         id: "22222222-2222-4222-8222-222222222215",
         studio_id: "11111111-1111-4111-8111-111111111115",
-        first_name: "Alex",
+        first_name: "Ian",
         phone_e164: "+14155550102",
         experience_level: "intermediate",
         vibe_tag: "push_me",
@@ -243,7 +243,7 @@ export function createInitialSeedData(): LocalDemoDatabase {
       {
         id: "22222222-2222-4222-8222-222222222216",
         studio_id: "11111111-1111-4111-8111-111111111116",
-        first_name: "Alex",
+        first_name: "Ian",
         phone_e164: "+14155550102",
         experience_level: "intermediate",
         vibe_tag: "push_me",

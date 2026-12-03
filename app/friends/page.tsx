@@ -15,7 +15,7 @@ export default async function FriendsPage() {
 
   const viewer = dropData?.member ?? {
     id: DEMO_ACTIVE_MEMBER_ID,
-    first_name: "Alex",
+    first_name: "Ian",
     experience_level: "intermediate" as const,
     vibe_tag: "push_me" as const,
     avatar_color: "terracotta" as const,
