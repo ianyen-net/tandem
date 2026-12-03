@@ -89,12 +89,9 @@ export default async function ConnectHomePage() {
       <div className="space-y-5">
         {/* App Top Bar: Brand (Left) + Account Avatar (Right — Studio Admin inside popover) */}
         <header className="flex items-center justify-between gap-3">
-          <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3 py-1 text-[11px] font-bold tracking-wide text-on-primary-container">
-              <TandemMark className="h-3.5 w-3.5" />
-              <span>Tandem</span>
-            </span>
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-on-surface pt-0.5">
+          <div className="space-y-1.5">
+            <TandemMark className="h-9 w-9" />
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-on-surface">
               Home
             </h1>
           </div>

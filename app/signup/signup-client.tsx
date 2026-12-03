@@ -84,12 +84,8 @@ export function SignUpClient({
       <div className="space-y-6">
         {/* Brand Top Bar */}
         <header className="flex items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3.5 py-1.5 text-xs font-bold text-on-primary-container"
-          >
-            <TandemMark className="h-3.5 w-3.5" />
-            <span>Tandem</span>
+          <Link href="/" aria-label="Tandem Home" className="inline-flex">
+            <TandemMark className="h-9 w-9" />
           </Link>
         </header>
 

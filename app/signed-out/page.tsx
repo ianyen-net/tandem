@@ -6,10 +6,7 @@ export default function SignedOutPage() {
   return (
     <main className="flex-1 mx-auto w-full max-w-md px-5 py-10 flex flex-col justify-between gap-8">
       <div className="space-y-6 my-auto">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3.5 py-1.5 text-xs font-bold text-on-primary-container">
-          <TandemMark className="h-3.5 w-3.5" />
-          <span>Tandem</span>
-        </div>
+        <TandemMark className="h-9 w-9" />
 
         <section className="rounded-[32px] bg-surface-low p-7 space-y-5">
           <div className="h-12 w-12 rounded-2xl bg-green-container text-on-green-container inline-flex items-center justify-center">

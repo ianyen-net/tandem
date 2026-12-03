@@ -36,10 +36,7 @@ export default async function LoginPage({
         </Link>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3 py-1 text-xs font-bold text-on-primary-container">
-            <TandemMark className="h-3.5 w-3.5" />
-            <span>Tandem</span>
-          </div>
+          <TandemMark className="h-9 w-9" />
           <h1 className="font-display text-3xl font-extrabold tracking-tight text-on-surface">
             Welcome back
           </h1>
