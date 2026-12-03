@@ -55,12 +55,102 @@ interface StoredCredential {
   verified: boolean;
 }
 
-async function hashPassword(password: string): Promise<string> {
-  const data = new TextEncoder().encode(`tandem-v1:${password}`);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(digest))
+function normalizeContact(raw: string): string {
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed.includes("@")) return trimmed;
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length >= 7) return digits;
+  return trimmed;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iterations = 100000;
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const derived = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    256
+  );
+  return `pbkdf2:${iterations}:${bytesToHex(salt)}:${bytesToHex(
+    new Uint8Array(derived)
+  )}`;
+}
+
+async function verifyPassword(
+  password: string,
+  storedHash: string
+): Promise<boolean> {
+  if (!storedHash) return false;
+
+  // New PBKDF2-SHA256 salted format
+  if (storedHash.startsWith("pbkdf2:")) {
+    const parts = storedHash.split(":");
+    if (parts.length !== 4) return false;
+    const iterations = Number(parts[1]);
+    const salt = hexToBytes(parts[2]);
+    const expectedHex = parts[3];
+    if (!iterations || salt.length === 0 || !expectedHex) return false;
+
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveBits"]
+    );
+    const derived = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt: salt.buffer as ArrayBuffer,
+        iterations,
+        hash: "SHA-256",
+      },
+      keyMaterial,
+      256
+    );
+    return constantTimeEqual(bytesToHex(new Uint8Array(derived)), expectedHex);
+  }
+
+  // Legacy SHA-256 format (for accounts created prior to PBKDF2 upgrade)
+  const data = new TextEncoder().encode(`tandem-v1:${password}`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  const legacyHex = bytesToHex(new Uint8Array(digest));
+  return constantTimeEqual(legacyHex, storedHash);
 }
 
 export async function requestVerificationCodeAction(input: {
@@ -75,7 +165,8 @@ export async function requestVerificationCodeAction(input: {
   providerError?: string;
   previewCode?: string;
 }> {
-  const contact = input.contact.trim().toLowerCase();
+  const rawContact = input.contact.trim().toLowerCase();
+  const contact = normalizeContact(rawContact);
   if (!contact)
     return { ok: false, error: "Please enter your email or phone number." };
   if (input.password.length < 6) {
@@ -83,7 +174,7 @@ export async function requestVerificationCodeAction(input: {
   }
   const firstName =
     input.firstName?.trim() ||
-    contact.split("@")[0]?.replace(/[^a-zA-Z]/g, "") ||
+    rawContact.split("@")[0]?.replace(/[^a-zA-Z]/g, "") ||
     "Member";
 
   const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -102,8 +193,8 @@ export async function requestVerificationCodeAction(input: {
 
   let deliveredVia: "resend" | "brevo" | "simulated" = "simulated";
   let providerError: string | undefined;
-  if (contact.includes("@")) {
-    const res = await sendVerificationCodeEmail(contact, firstName, code);
+  if (rawContact.includes("@")) {
+    const res = await sendVerificationCodeEmail(rawContact, firstName, code);
     deliveredVia = res.deliveredVia;
     providerError = res.providerError;
   }
@@ -125,7 +216,7 @@ export async function verifyAndCreateAccountAction(input: {
   memberId?: string;
   firstName?: string;
 }> {
-  const contact = input.contact.trim().toLowerCase();
+  const contact = normalizeContact(input.contact);
   const pending = await loadPersistedState<PendingVerification>(
     `verify:${contact}`
   );
@@ -226,51 +317,50 @@ export async function signInMemberAction(input: {
     return { ok: true, memberId: DEMO_ACTIVE_MEMBER_ID };
   }
 
-  const query = (input.contact ?? "").trim().toLowerCase();
+  const query = normalizeContact(input.contact ?? "");
   if (!query) {
     return { ok: false, error: "Please enter your email or phone number." };
   }
-
-  const cred = await loadPersistedState<StoredCredential>(`cred:${query}`);
-  if (cred && cred.provider === "password") {
-    if (!input.password) {
-      return { ok: false, error: "Please enter your password." };
-    }
-    const candidateHash = await hashPassword(input.password);
-    if (candidateHash !== cred.passwordHash) {
-      return { ok: false, error: "Incorrect password. Please try again." };
-    }
-    cookieStore.set(VIEWER_COOKIE_NAME, cred.memberId, COOKIE_OPTS);
-    revalidatePath("/");
-    revalidatePath("/friends");
-    revalidatePath("/drops");
-    return { ok: true, memberId: cred.memberId };
+  if (!input.password) {
+    return { ok: false, error: "Please enter your password." };
   }
 
-  const db = readDemoDb();
-  const matched =
-    db.members.find(
-      (m) =>
-        m.phone_e164.toLowerCase() === query ||
-        m.first_name.toLowerCase() === query
-    ) ??
-    (query.includes("ian")
-      ? db.members.find((m) => m.id === DEMO_ACTIVE_MEMBER_ID)
-      : undefined);
-
-  if (!matched) {
+  const cred = await loadPersistedState<StoredCredential>(`cred:${query}`);
+  if (!cred) {
     return {
       ok: false,
-      error: "No account found for that email/phone. Create an account first!",
+      error: "No account found for that email/phone. Create an account first.",
     };
   }
 
-  cookieStore.set(VIEWER_COOKIE_NAME, matched.id, COOKIE_OPTS);
+  if (cred.provider !== "password") {
+    return {
+      ok: false,
+      error: `This account was created with ${
+        cred.provider === "google" ? "Google" : "Apple"
+      }. Please sign in with ${cred.provider === "google" ? "Google" : "Apple"}.`,
+    };
+  }
+
+  const valid = await verifyPassword(input.password, cred.passwordHash);
+  if (!valid) {
+    return { ok: false, error: "Incorrect password. Please try again." };
+  }
+
+  // Transparently upgrade legacy SHA-256 hashes to PBKDF2-SHA256 on successful sign-in
+  if (!cred.passwordHash.startsWith("pbkdf2:")) {
+    const upgradedHash = await hashPassword(input.password);
+    await savePersistedState<StoredCredential>(`cred:${query}`, {
+      ...cred,
+      passwordHash: upgradedHash,
+    });
+  }
+
+  cookieStore.set(VIEWER_COOKIE_NAME, cred.memberId, COOKIE_OPTS);
   revalidatePath("/");
   revalidatePath("/friends");
   revalidatePath("/drops");
-
-  return { ok: true, memberId: matched.id };
+  return { ok: true, memberId: cred.memberId };
 }
 
 export async function signOutMemberAction() {
