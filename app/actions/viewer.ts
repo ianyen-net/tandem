@@ -298,6 +298,7 @@ export async function completeOnboardingAction(input: {
   calendarSynced: "google" | "apple" | null;
   contactsSynced: boolean;
   contactsSyncedCount: number;
+  notifications?: NotificationSettings;
   addedFriends: Array<{
     id: string;
     firstName: string;
@@ -326,6 +327,7 @@ export async function completeOnboardingAction(input: {
     calendarProvider: input.calendarSynced,
     contactsSynced: input.contactsSynced,
     contactsSyncedCount: input.contactsSyncedCount,
+    ...(input.notifications ? { notifications: input.notifications } : {}),
   });
 
   const db = readDemoDb();

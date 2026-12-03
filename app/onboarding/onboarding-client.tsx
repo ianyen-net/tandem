@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  Bell,
   CalendarCheck2,
   Camera,
   Check,
@@ -122,8 +123,8 @@ export function OnboardingClient({
   initialName?: string;
 }) {
   const router = useRouter();
-  // Steps 1..5 = setup steps; Step 6 = confirmation screen
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
+  // Steps 1..6 = setup steps; Step 7 = confirmation screen
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(1);
   const [isPending, startTransition] = useTransition();
 
   // Step 1: Profile + Monogram/Photo Upload + City + Instagram
@@ -167,6 +168,11 @@ export function OnboardingClient({
     "jina",
     "nick",
   ]);
+
+  // Step 6: Notifications
+  const [notifyFriendClasses, setNotifyFriendClasses] = useState(true);
+  const [notifyOffPeakDrops, setNotifyOffPeakDrops] = useState(true);
+  const [notifyCoachReplies, setNotifyCoachReplies] = useState(true);
 
   const cityStudios = getStudiosForCity(city);
 
@@ -316,9 +322,15 @@ export function OnboardingClient({
             : null,
         contactsSynced,
         contactsSyncedCount: contactsCount,
+        notifications: {
+          friendClassAlerts: notifyFriendClasses,
+          offPeakDropAlerts: notifyOffPeakDrops,
+          coachReplies: notifyCoachReplies,
+          emailConfirmations: true,
+        },
         addedFriends: selectedFriends,
       });
-      setStep(6);
+      setStep(7);
     });
   }
 
@@ -329,13 +341,15 @@ export function OnboardingClient({
     <main className="flex-1 mx-auto w-full max-w-md sm:max-w-lg px-5 py-6 flex flex-col justify-between gap-6">
       <div className="space-y-6">
         {/* Top Bar: Back + Dot Stepper (no "Step X of Y" text!) */}
-        {step < 6 && (
+        {step < 7 && (
           <header className="flex items-center justify-between gap-3">
             {step > 1 ? (
               <button
                 type="button"
                 onClick={() =>
-                  setStep((s) => Math.max(1, s - 1) as 1 | 2 | 3 | 4 | 5 | 6)
+                  setStep(
+                    (s) => Math.max(1, s - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7
+                  )
                 }
                 aria-label="Previous step"
                 className="h-10 w-10 rounded-full bg-surface-low text-on-surface inline-flex items-center justify-center hover:bg-surface-container transition cursor-pointer"
@@ -355,9 +369,9 @@ export function OnboardingClient({
             {/* Minimal Dot Stepper */}
             <div
               className="flex items-center gap-2"
-              aria-label={`Progress ${step} of 5`}
+              aria-label={`Progress ${step} of 6`}
             >
-              {[1, 2, 3, 4, 5].map((n) => (
+              {[1, 2, 3, 4, 5, 6].map((n) => (
                 <span
                   key={n}
                   className={`h-2 rounded-full transition-all ${
@@ -966,8 +980,78 @@ export function OnboardingClient({
           </section>
         )}
 
-        {/* STEP 6: Onboarding Confirmation Screen */}
+        {/* STEP 6: Notifications Opt-In (Dedicated Step!) */}
         {step === 6 && (
+          <section className="space-y-5">
+            <div className="space-y-1.5">
+              <div className="h-11 w-11 rounded-2xl bg-primary-container text-on-primary-container inline-flex items-center justify-center mb-2">
+                <Bell className="h-5 w-5" />
+              </div>
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-on-surface">
+                Never miss a class with friends
+              </h1>
+              <p className="text-sm text-on-surface-variant leading-relaxed">
+                Choose which alerts you want—you can change these anytime in{" "}
+                <strong>Settings</strong>.
+              </p>
+            </div>
+
+            <div className="rounded-[28px] bg-surface-low p-4 space-y-2.5">
+              {[
+                {
+                  label: "Friends booking nearby studios",
+                  desc: "Notify me when friends book classes at studios near me",
+                  checked: notifyFriendClasses,
+                  toggle: () => setNotifyFriendClasses((v) => !v),
+                },
+                {
+                  label: "Off-peak 2-for-1 drops",
+                  desc: "Last-minute open spots at my followed studios",
+                  checked: notifyOffPeakDrops,
+                  toggle: () => setNotifyOffPeakDrops((v) => !v),
+                },
+                {
+                  label: "Coach & thread replies",
+                  desc: "Song requests, sprint challenges, and replies",
+                  checked: notifyCoachReplies,
+                  toggle: () => setNotifyCoachReplies((v) => !v),
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-2xl bg-surface-bright px-4 py-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-on-surface">
+                      {item.label}
+                    </p>
+                    <p className="text-xs text-on-surface-variant">
+                      {item.desc}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={item.checked}
+                    onClick={item.toggle}
+                    className={`relative h-7 w-12 shrink-0 rounded-full transition cursor-pointer ${
+                      item.checked ? "bg-primary" : "bg-outline"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${
+                        item.checked ? "left-6" : "left-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* STEP 7: Onboarding Confirmation Screen */}
+        {step === 7 && (
           <section className="space-y-6 py-4">
             <div className="rounded-[32px] bg-midnight text-white p-7 text-center space-y-4">
               <div className="mx-auto w-fit relative">
@@ -1034,9 +1118,9 @@ export function OnboardingClient({
       </div>
 
       {/* Bottom Sticky Next / Finish CTA */}
-      {step < 6 && (
+      {step < 7 && (
         <div className="pt-2">
-          {step < 5 ? (
+          {step < 6 ? (
             <button
               type="button"
               disabled={
@@ -1044,7 +1128,7 @@ export function OnboardingClient({
                 (step === 2 && !canContinueStep2)
               }
               onClick={() =>
-                setStep((s) => (s + 1) as 1 | 2 | 3 | 4 | 5 | 6)
+                setStep((s) => (s + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7)
               }
               className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-40 transition cursor-pointer"
             >

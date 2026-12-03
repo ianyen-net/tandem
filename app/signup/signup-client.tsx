@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   Loader2,
   Lock,
   Mail,
@@ -31,7 +30,6 @@ export function SignUpClient({
   const [firstName, setFirstName] = useState("");
   const [contact, setContact] = useState("");
   const [password, setPassword] = useState("");
-  const [smsOptIn, setSmsOptIn] = useState(true);
   const [code, setCode] = useState("");
   const [previewCode, setPreviewCode] = useState<string | null>(null);
   const [deliveredVia, setDeliveredVia] = useState<"resend" | "simulated" | null>(
@@ -48,7 +46,7 @@ export function SignUpClient({
         firstName: firstName.trim(),
         contact: contact.trim(),
         password,
-        smsOptIn,
+        smsOptIn: false,
       });
       if (!res.ok) {
         setError(res.error ?? "Could not send verification code.");
@@ -243,30 +241,9 @@ export function SignUpClient({
                 </div>
 
                 <button
-                  type="button"
-                  onClick={() => setSmsOptIn((v) => !v)}
-                  aria-pressed={smsOptIn}
-                  className="w-full flex items-start gap-2.5 text-left pt-1 cursor-pointer"
-                >
-                  <span
-                    className={`mt-0.5 h-5 w-5 shrink-0 rounded-md inline-flex items-center justify-center transition ${
-                      smsOptIn
-                        ? "bg-primary text-on-primary"
-                        : "bg-surface-bright border border-outline"
-                    }`}
-                  >
-                    {smsOptIn && <Check className="h-3.5 w-3.5" />}
-                  </span>
-                  <span className="text-xs text-on-surface-variant leading-relaxed">
-                    Notify me when friends book nearby classes or off-peak
-                    2-for-1 spots drop.
-                  </span>
-                </button>
-
-                <button
                   type="submit"
                   disabled={isPending}
-                  className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60 transition cursor-pointer"
+                  className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60 transition cursor-pointer mt-1"
                 >
                   {isPending ? (
                     <>
