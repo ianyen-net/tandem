@@ -240,6 +240,15 @@ export function SyncClassesSheet({
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {activeMethod === "calendar" ? (
             <>
+              {/* Direct Google Calendar OAuth Button */}
+              <a
+                href="/api/auth/google?calendar=1&returnTo=/"
+                className="min-h-11 w-full rounded-full bg-primary px-4 py-2 text-xs font-semibold text-on-primary hover:bg-primary-hover inline-flex items-center justify-center gap-2 transition"
+              >
+                <CalendarCheck2 className="h-4 w-4" />
+                <span>Connect Google Calendar API</span>
+              </a>
+
               {/* Provider selector */}
               <div className="grid grid-cols-2 gap-2">
                 <button

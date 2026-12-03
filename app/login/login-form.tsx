@@ -15,7 +15,7 @@ import {
   requestMagicLinkAction,
   type MagicLinkActionState,
 } from "@/app/actions/auth";
-import { oauthSignInAction, signInMemberAction } from "@/app/actions/viewer";
+import { signInMemberAction } from "@/app/actions/viewer";
 import { MemberAvatar } from "@/components/member-avatar";
 
 const initialState: MagicLinkActionState = { status: "idle" };
@@ -63,16 +63,6 @@ export function LoginForm({
     startMemberTransition(async () => {
       await signInMemberAction({ useDemoIan: true });
       router.push("/");
-    });
-  }
-
-  function handleOAuth(provider: "google" | "apple") {
-    setMemberError(null);
-    startMemberTransition(async () => {
-      const res = await oauthSignInAction({ provider });
-      if (res.ok) {
-        router.push("/");
-      }
     });
   }
 
@@ -129,28 +119,6 @@ export function LoginForm({
             </div>
             <ArrowRight className="h-4 w-4 text-primary shrink-0" />
           </button>
-
-          {/* Google / Apple Sign In */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={isMemberPending}
-              onClick={() => handleOAuth("google")}
-              className="min-h-11 rounded-full bg-surface-bright hover:bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface inline-flex items-center justify-center gap-2 transition cursor-pointer"
-            >
-              <span className="font-bold text-primary">G</span>
-              <span>Google</span>
-            </button>
-            <button
-              type="button"
-              disabled={isMemberPending}
-              onClick={() => handleOAuth("apple")}
-              className="min-h-11 rounded-full bg-on-surface hover:opacity-90 px-4 py-2 text-xs font-semibold text-surface-bright inline-flex items-center justify-center gap-2 transition cursor-pointer"
-            >
-              <span></span>
-              <span>Apple</span>
-            </button>
-          </div>
 
           <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
             <span className="h-px flex-1 bg-outline-variant" />

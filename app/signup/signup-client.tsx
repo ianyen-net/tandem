@@ -14,7 +14,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
-  oauthSignInAction,
   requestVerificationCodeAction,
   verifyAndCreateAccountAction,
 } from "@/app/actions/viewer";
@@ -22,7 +21,11 @@ import { TandemMark } from "@/components/tandem-logo";
 import { MemberAvatar } from "@/components/member-avatar";
 import { StudioLogo } from "@/components/studio-logo";
 
-export function SignUpClient() {
+export function SignUpClient({
+  initialOAuthError,
+}: {
+  initialOAuthError?: string;
+}) {
   const router = useRouter();
   const [stage, setStage] = useState<"form" | "verify">("form");
   const [firstName, setFirstName] = useState("");
@@ -34,22 +37,8 @@ export function SignUpClient() {
   const [deliveredVia, setDeliveredVia] = useState<"resend" | "simulated" | null>(
     null
   );
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialOAuthError ?? null);
   const [isPending, startTransition] = useTransition();
-
-  function handleOAuth(provider: "google" | "apple") {
-    setError(null);
-    startTransition(async () => {
-      const res = await oauthSignInAction({ provider });
-      if (res.ok) {
-        router.push(
-          res.isNewAccount
-            ? `/onboarding?name=${encodeURIComponent(res.firstName)}`
-            : "/"
-        );
-      }
-    });
-  }
 
   function handleRequestVerification(e: React.FormEvent) {
     e.preventDefault();
@@ -156,26 +145,22 @@ export function SignUpClient() {
                 </p>
               </div>
 
-              {/* OAuth Buttons */}
+              {/* Real Google & Apple OAuth Links */}
               <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => handleOAuth("google")}
-                  className="min-h-12 rounded-full bg-surface-bright hover:bg-surface-container px-4 py-2.5 text-xs font-semibold text-on-surface inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                <a
+                  href="/api/auth/google"
+                  className="min-h-12 rounded-full bg-surface-bright hover:bg-surface-container px-4 py-2.5 text-xs font-semibold text-on-surface inline-flex items-center justify-center gap-2 transition"
                 >
                   <span className="font-bold text-primary">G</span>
                   <span>Google</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => handleOAuth("apple")}
-                  className="min-h-12 rounded-full bg-on-surface hover:opacity-90 px-4 py-2.5 text-xs font-semibold text-surface-bright inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                </a>
+                <a
+                  href="/api/auth/apple"
+                  className="min-h-12 rounded-full bg-on-surface hover:opacity-90 px-4 py-2.5 text-xs font-semibold text-surface-bright inline-flex items-center justify-center gap-2 transition"
                 >
                   <span></span>
                   <span>Apple</span>
-                </button>
+                </a>
               </div>
 
               <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
