@@ -128,39 +128,15 @@ export function SignUpClient({
               </div>
             </section>
 
-            {/* Sign-Up Card: Google / Apple + Email/Phone/Password */}
+            {/* Sign-Up Card: Email/Phone & Password -> Sign In -> Create Account -> Google & Apple */}
             <div className="rounded-[28px] bg-surface-low p-5 space-y-4">
               <div className="space-y-1">
                 <h2 className="font-display text-xl font-bold text-on-surface">
                   Create your account
                 </h2>
                 <p className="text-xs text-on-surface-variant">
-                  Sign up with Google, Apple, or verify your email/phone.
+                  Sign up with your email or phone, or use Google / Apple.
                 </p>
-              </div>
-
-              {/* Real Google & Apple OAuth Links */}
-              <div className="grid grid-cols-2 gap-2">
-                <a
-                  href="/api/auth/google"
-                  className="min-h-12 rounded-full bg-surface-bright hover:bg-surface-container px-4 py-2.5 text-xs font-semibold text-on-surface inline-flex items-center justify-center gap-2 transition"
-                >
-                  <span className="font-bold text-primary">G</span>
-                  <span>Google</span>
-                </a>
-                <a
-                  href="/api/auth/apple"
-                  className="min-h-12 rounded-full bg-on-surface hover:opacity-90 px-4 py-2.5 text-xs font-semibold text-surface-bright inline-flex items-center justify-center gap-2 transition"
-                >
-                  <span></span>
-                  <span>Apple</span>
-                </a>
-              </div>
-
-              <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                <span className="h-px flex-1 bg-outline-variant" />
-                <span>or with email / phone</span>
-                <span className="h-px flex-1 bg-outline-variant" />
               </div>
 
               {error && (
@@ -217,24 +193,57 @@ export function SignUpClient({
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60 transition cursor-pointer mt-1"
-                >
-                  {isPending ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Sending Code...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Next</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </>
-                  )}
-                </button>
+                <div className="space-y-2 pt-1">
+                  <Link
+                    href="/login"
+                    className="min-h-12 w-full inline-flex items-center justify-center rounded-full bg-surface-bright px-6 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-container transition"
+                  >
+                    Sign In
+                  </Link>
+
+                  <button
+                    type="submit"
+                    disabled={isPending}
+                    className="min-h-13 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60 transition cursor-pointer"
+                  >
+                    {isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Sending Code...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Create Account</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </>
+                    )}
+                  </button>
+                </div>
               </form>
+
+              <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                <span className="h-px flex-1 bg-outline-variant" />
+                <span>or continue with</span>
+                <span className="h-px flex-1 bg-outline-variant" />
+              </div>
+
+              {/* Real Google & Apple OAuth Links */}
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href="/api/auth/google"
+                  className="min-h-12 rounded-full bg-surface-bright hover:bg-surface-container px-4 py-2.5 text-xs font-semibold text-on-surface inline-flex items-center justify-center gap-2 transition"
+                >
+                  <span className="font-bold text-primary">G</span>
+                  <span>Google</span>
+                </a>
+                <a
+                  href="/api/auth/apple"
+                  className="min-h-12 rounded-full bg-on-surface hover:opacity-90 px-4 py-2.5 text-xs font-semibold text-surface-bright inline-flex items-center justify-center gap-2 transition"
+                >
+                  <span></span>
+                  <span>Apple</span>
+                </a>
+              </div>
             </div>
           </>
         ) : (

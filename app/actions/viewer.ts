@@ -274,7 +274,7 @@ export async function signOutMemberAction() {
   cookieStore.delete(VIEWER_COOKIE_NAME);
   cookieStore.delete("demo_manager_email");
   revalidatePath("/");
-  redirect("/signed-out");
+  redirect("/signup");
 }
 
 export async function deleteAccountAction() {
@@ -284,7 +284,7 @@ export async function deleteAccountAction() {
   cookieStore.delete(VIEWER_COOKIE_NAME);
   cookieStore.delete("demo_manager_email");
   revalidatePath("/");
-  redirect("/signed-out");
+  redirect("/signup");
 }
 
 export async function completeOnboardingAction(input: {
