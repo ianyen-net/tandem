@@ -6,19 +6,20 @@ export interface SentEmailLog {
   to: string;
   subject: string;
   kind: "verification" | "welcome";
-  deliveredVia: "resend" | "simulated";
+  deliveredVia: "resend" | "brevo" | "simulated";
+  providerError?: string;
   createdAt: string;
 }
 
-async function getResendApiKey(): Promise<string | null> {
-  if (typeof process !== "undefined" && process.env?.RESEND_API_KEY) {
-    return process.env.RESEND_API_KEY;
+async function getWorkerEnvVar(name: string): Promise<string | null> {
+  if (typeof process !== "undefined" && process.env?.[name]) {
+    return process.env[name] ?? null;
   }
   try {
     const mod = await import("cloudflare:workers");
     const env = (mod as unknown as { env?: Record<string, string | undefined> })
       .env;
-    return env?.RESEND_API_KEY ?? null;
+    return env?.[name] ?? null;
   } catch {
     return null;
   }
@@ -35,19 +36,26 @@ export async function sendTransactionalEmail(input: {
   html: string;
   text: string;
   kind: "verification" | "welcome";
-}): Promise<{ deliveredVia: "resend" | "simulated" }> {
-  const apiKey = await getResendApiKey();
-  let deliveredVia: "resend" | "simulated" = "simulated";
+}): Promise<{
+  deliveredVia: "resend" | "brevo" | "simulated";
+  providerError?: string;
+}> {
+  const [resendKey, brevoKey, fromEmail] = await Promise.all([
+    getWorkerEnvVar("RESEND_API_KEY"),
+    getWorkerEnvVar("BREVO_API_KEY"),
+    getWorkerEnvVar("TANDEM_FROM_EMAIL"),
+  ]);
 
-  if (apiKey && input.to.includes("@")) {
+  let deliveredVia: "resend" | "brevo" | "simulated" = "simulated";
+  let providerError: string | undefined;
+
+  if (resendKey && input.to.includes("@")) {
     try {
-      const from =
-        (typeof process !== "undefined" && process.env?.TANDEM_FROM_EMAIL) ||
-        "Tandem <onboarding@resend.dev>";
+      const from = fromEmail || "Tandem <onboarding@resend.dev>";
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${resendKey}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -61,10 +69,41 @@ export async function sendTransactionalEmail(input: {
       if (res.ok) {
         deliveredVia = "resend";
       } else {
-        console.warn("[email] Resend returned HTTP", res.status, await res.text());
+        const errBody = await res.text();
+        providerError = `Resend HTTP ${res.status}: ${errBody}`;
+        console.warn("[email]", providerError);
       }
     } catch (err) {
-      console.warn("[email] Resend send failed, falling back to log:", err);
+      providerError = err instanceof Error ? err.message : "Resend request failed";
+      console.warn("[email] Resend send failed:", err);
+    }
+  } else if (brevoKey && input.to.includes("@")) {
+    try {
+      const senderAddress = fromEmail || "noreply@tandem-app.workers.dev";
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": brevoKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: "Tandem", email: senderAddress },
+          to: [{ email: input.to }],
+          subject: input.subject,
+          htmlContent: input.html,
+          textContent: input.text,
+        }),
+      });
+      if (res.ok) {
+        deliveredVia = "brevo";
+      } else {
+        const errBody = await res.text();
+        providerError = `Brevo HTTP ${res.status}: ${errBody}`;
+        console.warn("[email]", providerError);
+      }
+    } catch (err) {
+      providerError = err instanceof Error ? err.message : "Brevo request failed";
+      console.warn("[email] Brevo send failed:", err);
     }
   }
 
@@ -74,10 +113,11 @@ export async function sendTransactionalEmail(input: {
     subject: input.subject,
     kind: input.kind,
     deliveredVia,
+    providerError,
     createdAt: new Date().toISOString(),
   });
 
-  return { deliveredVia };
+  return { deliveredVia, providerError };
 }
 
 export async function sendVerificationCodeEmail(to: string, firstName: string, code: string) {

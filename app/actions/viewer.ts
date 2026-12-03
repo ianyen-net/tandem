@@ -71,7 +71,8 @@ export async function requestVerificationCodeAction(input: {
 }): Promise<{
   ok: boolean;
   error?: string;
-  deliveredVia?: "resend" | "simulated";
+  deliveredVia?: "resend" | "brevo" | "simulated";
+  providerError?: string;
   previewCode?: string;
 }> {
   const contact = input.contact.trim().toLowerCase();
@@ -99,15 +100,18 @@ export async function requestVerificationCodeAction(input: {
 
   await savePersistedState(`verify:${contact}`, pending);
 
-  let deliveredVia: "resend" | "simulated" = "simulated";
+  let deliveredVia: "resend" | "brevo" | "simulated" = "simulated";
+  let providerError: string | undefined;
   if (contact.includes("@")) {
     const res = await sendVerificationCodeEmail(contact, firstName, code);
     deliveredVia = res.deliveredVia;
+    providerError = res.providerError;
   }
 
   return {
     ok: true,
     deliveredVia,
+    providerError,
     previewCode: deliveredVia === "simulated" ? code : undefined,
   };
 }
